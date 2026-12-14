@@ -9,7 +9,9 @@ const main = document.querySelector('#main');
 const cityDirectory = listingsFor(cityName, { id: '', title: '' });
 const featured = [films[0], films[1], films[2]];
 let slide = 0;
-let status = new URLSearchParams(location.search).get('status') === 'upcoming' ? 'upcoming' : 'now';
+const params = new URLSearchParams(location.search);
+let status = ['theatres', 'upcoming'].includes(params.get('status')) ? params.get('status') : 'now';
+const cards = new Map();
 
 chrome(home ? 'home' : 'movies');
 main.innerHTML = `
@@ -52,6 +54,7 @@ main.innerHTML = `
           .join('')}</select>${icon('chevron-down')}</label>
       </div>
     </div>
+    <div id="filter-summary" hidden><span></span><button type="button" id="clear-filters">Clear filters ${icon('x')}</button></div>
     <div id="release-source" class="source-note" hidden><span></span><a target="_blank" rel="noopener noreferrer" href="${cityDirectory.inox || cityDirectory.search()}">Local showtimes ${icon('arrow-up-right')}</a></div>
     <div class="poster-grid" id="posters"></div>
   </section>
@@ -83,6 +86,20 @@ function renderSlide() {
   icons();
 }
 
+const filterIds = ['query', 'genre', 'language'];
+for (const id of filterIds) {
+  const input = document.getElementById(id);
+  input.value = params.get(id) || '';
+  if (!input.value) input.value = '';
+}
+const grid = document.querySelector('#posters');
+const summary = document.querySelector('#filter-summary');
+document.querySelector('#clear-filters').addEventListener('click', () => {
+  for (const id of filterIds) document.getElementById(id).value = '';
+  renderFilms();
+  const query = document.querySelector('#query');
+  (query.offsetWidth ? query : filtersToggle).focus();
+});
 function renderFilms() {
   const search = document.querySelector('#query').value.trim().toLowerCase();
   const genre = document.querySelector('#genre').value;
@@ -118,11 +135,36 @@ function renderFilms() {
     .forEach((button) => button.setAttribute('aria-pressed', button.dataset.status === status));
   document.querySelector('#film-count').textContent =
     `${matching.length} ${matching.length === 1 ? 'film' : 'films'}`;
-  document.querySelector('#posters').innerHTML = matching.length
-    ? matching
-        .map(
-          (film) => `
-    <article class="poster-card">
+  const filtered = [search, genre, language].filter(Boolean);
+  summary.hidden = !filtered.length;
+  summary.querySelector('span').textContent =
+    document.querySelector('#film-count').textContent + ' · ' + filtered.join(' / ');
+  // Preserve the current result set on Back, including browsers without BFCache.
+  const url = new URL(location.href);
+  for (const id of filterIds) {
+    const value = document.getElementById(id).value;
+    if (value) url.searchParams.set(id, value);
+    else url.searchParams.delete(id);
+  }
+  if (status === 'now') url.searchParams.delete('status');
+  else url.searchParams.set('status', status);
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  // Reuse decoded posters and their controls when narrowing or clearing a search.
+  const results = matching.map((film) => {
+    const key = JSON.stringify([
+      status,
+      film.id,
+      film.title,
+      film.format,
+      film.release,
+      cover(film),
+      film.genre,
+      film.language,
+      film.year,
+    ]);
+    if (!cards.has(key)) {
+      const template = document.createElement('template');
+      template.innerHTML = `    <article class="poster-card">
       <a class="poster-image" href="./movie-details.html?film=${film.id}" aria-label="View ${film.title}">
         <img src="${cover(film)}" alt="" decoding="async" loading="lazy" width="445" height="665">
         <span class="format-chip">${status === 'upcoming' ? film.release : film.format}</span>
@@ -130,16 +172,26 @@ function renderFilms() {
       </a>
       <div class="poster-copy"><div><h3><a href="./movie-details.html?film=${film.id}">${film.title}</a></h3><p>${[film.genre, film.language, film.year].filter(Boolean).join(' · ')}</p></div>
       <a class="poster-action" href="./movie-details.html?film=${film.id}${status !== 'upcoming' ? '#showtimes' : ''}" aria-label="${status !== 'upcoming' ? 'Find showtimes for' : 'View details for'} ${film.title}">${icon('arrow-up-right')}</a></div>
-    </article>`,
-        )
-        .join('')
-    : '<div class="empty-state"><h3>No films match those filters.</h3><p>Try a different title, genre or language.</p><button class="button button-outline" id="clear-filters">Reset filters</button></div>';
-  document.querySelector('#clear-filters')?.addEventListener('click', () => {
-    for (const id of ['query', 'genre', 'language']) document.getElementById(id).value = '';
-    renderFilms();
-    document.querySelector('#query').focus();
+    </article>`;
+      cards.set(key, template.content.firstElementChild);
+    }
+    return cards.get(key);
   });
-  icons();
+  if (!results.length) {
+    grid.innerHTML =
+      '<div class="empty-state"><h3>No films match those filters.</h3><p>Try a different title, genre or language.</p></div>';
+  } else {
+    const keep = new Set(results);
+    for (const node of Array.from(grid.children)) if (!keep.has(node)) node.remove();
+    results.forEach((card, index) => {
+      if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index] || null);
+    });
+  }
+  for (const [key, card] of cards) {
+    if (cards.size <= 90) break;
+    if (!card.isConnected) cards.delete(key);
+  }
+  icons(grid);
 }
 
 if (home) {
@@ -184,6 +236,7 @@ document.querySelector('.lineup-tabs').addEventListener('click', (event) => {
 });
 document.querySelector('#query').addEventListener('input', renderFilms);
 for (const id of ['genre', 'language']) document.getElementById(id).addEventListener('change', renderFilms);
+icons();
 renderFilms();
 
 function syncCatalogue() {

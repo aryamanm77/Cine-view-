@@ -13,9 +13,11 @@ globalThis.FileReader = class {
   }
 };
 
-const lightModel = process.argv.includes('--light');
+const distant = process.argv.includes('--distant');
+const lightModel = distant || process.argv.includes('--light');
 const parts = new Map();
 function add(name, geometry, x, y, z, rotation = 0) {
+  if (distant && (name === 'Piping' || name === 'Cup' || geometry.type === 'TorusGeometry')) return;
   const items = parts.get(name) ?? [];
   const flat = geometry.index ? geometry.toNonIndexed() : geometry;
   flat.rotateX(rotation);
@@ -24,7 +26,15 @@ function add(name, geometry, x, y, z, rotation = 0) {
   parts.set(name, items);
 }
 const box = (w, h, d, bevel, subdivisions = 2) =>
-  new RoundedBoxGeometry(w, h, d, lightModel ? Math.max(1, subdivisions - 1) : subdivisions, bevel);
+  distant && subdivisions !== 3 && h < 0.6
+    ? new T.BoxGeometry(w, h, d)
+    : new RoundedBoxGeometry(
+        w,
+        h,
+        d,
+        distant ? 1 : lightModel ? Math.max(1, subdivisions - 1) : subdivisions,
+        bevel,
+      );
 const post = (top, base, height) => new T.CylinderGeometry(top, base, height, lightModel ? 8 : 14);
 
 function shapedBack() {
@@ -74,6 +84,9 @@ for (const [name, geometries] of parts) {
 }
 const buffer = await new GLTFExporter().parseAsync(scene, { binary: true, onlyVisible: true });
 await writeFile(
-  new URL(`../assets/models/cinema-seat${lightModel ? '-light' : ''}.glb`, import.meta.url),
+  new URL(
+    `../assets/models/cinema-seat${distant ? '-distant' : lightModel ? '-light' : ''}.glb`,
+    import.meta.url,
+  ),
   new Uint8Array(buffer),
 );

@@ -98,6 +98,9 @@ export function cinemaCamera(element, invalidate) {
   }
 
   function start(next, end, target, safe = false) {
+    const adjacent =
+      mode === 'seat' && next === 'seat' && !flight && Math.abs(camera.position.y - end.y) < 0.001;
+    const fromFov = camera.fov;
     mode = next;
     drag = null;
     controls.enabled = false;
@@ -116,10 +119,19 @@ export function cinemaCamera(element, invalidate) {
         .clone()
         .addScaledVector(facing, Math.max(3, origin.distanceTo(controls.target)));
       const top = 7.42;
-      const waypoints = safe
-        ? [origin, vec(origin.x, top, origin.z), vec(end.x, top, end.z), end]
-        : [origin, end];
-      flight = { waypoints, fromTarget, target, start: performance.now(), duration: safe ? 1370 : 780 };
+      const waypoints =
+        safe && !adjacent
+          ? [origin, vec(origin.x, top, origin.z), vec(end.x, top, end.z), end]
+          : [origin, end];
+      flight = {
+        waypoints,
+        fromTarget,
+        target,
+        fromFov,
+        toFov: camera.fov,
+        start: performance.now(),
+        duration: adjacent ? 480 : safe ? 1370 : 780,
+      };
     }
     invalidate();
   }
@@ -177,6 +189,8 @@ export function cinemaCamera(element, invalidate) {
   function update(now) {
     if (flight) {
       const t = clamp((now - flight.start) / flight.duration, 0, 1);
+      camera.fov = T.MathUtils.lerp(flight.fromFov, flight.toFov, easing(t));
+      camera.updateProjectionMatrix();
       const count = flight.waypoints.length - 1;
       const time = t * count;
       const segment = Math.min(count - 1, Math.floor(time));
@@ -249,6 +263,7 @@ export function cinemaCamera(element, invalidate) {
     resize(width, height) {
       camera.aspect = width / height;
       fitFov();
+      if (flight) flight.toFov = camera.fov;
     },
     get mode() {
       return mode;

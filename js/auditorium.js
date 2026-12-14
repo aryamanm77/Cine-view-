@@ -1,3 +1,5 @@
+import distantSeatModel from '../assets/models/cinema-seat-distant.glb?url';
+import { createSeatBatches } from './seat-batches.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
@@ -23,7 +25,7 @@ function canvasTexture(width, height, draw) {
   return texture;
 }
 
-export async function buildAuditorium(scene, film, progress, invalidate) {
+export async function buildAuditorium(scene, film, progress, invalidate, deferDetail = false) {
   const loader = new T.TextureLoader();
   const gltfLoader = new GLTFLoader();
   const textureKeys = [
@@ -36,7 +38,10 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     'fabric-roughness',
   ];
   let loaded = 0;
-  const tick = () => progress(++loaded, textureKeys.length + 2);
+  const models = deferDetail
+    ? [lightSeatModel, distantSeatModel]
+    : [lightSeatModel, distantSeatModel, seatModel];
+  const tick = () => progress(++loaded, textureKeys.length + models.length);
   const tasks = [
     ...textureKeys.map(async (key) => {
       const texture = await loader.loadAsync(textureUrls[`../assets/textures/${key}.webp`]);
@@ -46,19 +51,12 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
       tick();
       return texture;
     }),
-    gltfLoader.loadAsync(seatModel).then((result) => {
-      tick();
-      return result;
-    }),
-    gltfLoader.loadAsync(lightSeatModel).then((result) => {
-      tick();
-      return result;
-    }),
+    ...models.map((url) => gltfLoader.loadAsync(url).finally(tick)),
   ];
   const sources = await Promise.allSettled(tasks);
   const textures = Object.fromEntries(textureKeys.map((key, i) => [key, sources[i].value ?? null]));
-  const model = sources.at(-2).value ?? sources.at(-1).value;
-  const lighter = sources.at(-1).value;
+  const [light, distant, detail] = sources.slice(textureKeys.length).map((source) => source.value);
+  const model = detail ?? light ?? distant ?? (deferDetail ? await gltfLoader.loadAsync(seatModel) : null);
   if (!model) throw new Error('The cinema seat model could not be loaded.');
   const pbr = (color, extras = {}) => new T.MeshStandardMaterial({ color, roughness: 0.84, ...extras });
   const carpet = pbr(0x776263, {
@@ -122,9 +120,9 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    color: 0xcd9168,
+    color: 0xffce98,
   });
-  const glowGeometry = new T.PlaneGeometry(1.64, 2.55);
+  const glowGeometry = new T.PlaneGeometry(1.62, 3.48);
 
   const groups = new Map();
   const roof = new T.Group();
@@ -159,6 +157,16 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     box(skirting, 0.06, 0.15, depth, sign * (side - 0.025), 0.075, middle);
   }
 
+  // Shared radial falloff simulates the stair light spill without 48 point lights.
+  const spillMaterial = practicalGlow.clone();
+  const spill = new T.InstancedMesh(
+    new T.PlaneGeometry(1.34, 0.52).rotateX(-Math.PI / 2),
+    spillMaterial,
+    seatRows.length * aisles.length * 2,
+  );
+  const stepMatrix = new T.Matrix4();
+  let stepIndex = 0;
+  scene.add(spill);
   const blocks = [
     [-5.75, 4.05],
     [0, 5.63],
@@ -178,6 +186,10 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
         const stepZ = center + ((half ? 1 : -1) * room.pitch) / 4;
         box(carpet, 1.42, height, room.pitch / 2, x, height / 2, stepZ, { tiled: true });
         box(skirting, 1.42, 0.045, 0.036, x, height - 0.019, stepZ - room.pitch / 4);
+        spill.setMatrixAt(
+          stepIndex++,
+          stepMatrix.makeTranslation(x, height + 0.004, stepZ - room.pitch / 4 + 0.16),
+        );
         box(stepLight, 0.46, 0.014, 0.021, x, height - 0.016, stepZ - room.pitch / 4 - 0.022);
         box(stepLight, 0.46, 0.004, 0.027, x, height + 0.001, stepZ - room.pitch / 4 + 0.017);
         box(lowLight, 1.16, 0.004, 0.014, x, height + 0.001, stepZ - room.pitch / 4 + 0.046);
@@ -296,7 +308,11 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
   }
 
   const screenImage = canvasTexture(1200, 500, (pen) => {
-    pen.fillStyle = '#231a14';
+    const field = pen.createRadialGradient(600, 225, 30, 600, 250, 630);
+    field.addColorStop(0, '#483326');
+    field.addColorStop(0.56, '#2a201e');
+    field.addColorStop(1, '#100f15');
+    pen.fillStyle = field;
     pen.fillRect(0, 0, 1200, 500);
     pen.textAlign = 'center';
     pen.fillStyle = '#f4d59a';
@@ -310,7 +326,7 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
       pen.fillText(film.subtitle, 600, 342);
     }
   });
-  const screenMaterial = new T.MeshBasicMaterial({ map: screenImage });
+  const screenMaterial = new T.MeshBasicMaterial({ map: screenImage, toneMapped: false });
   const screen = new T.Mesh(new T.PlaneGeometry(room.screenWidth, room.screenHeight), screenMaterial);
   screen.position.set(0, room.screenY, room.screenZ + 0.012);
   scene.add(screen);
@@ -322,6 +338,8 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
         texture.colorSpace = T.SRGBColorSpace;
         const aspect = texture.image.width / texture.image.height;
         const screenAspect = room.screenWidth / room.screenHeight;
+        texture.repeat.x = Math.min(1, screenAspect / aspect);
+        texture.offset.x = (1 - texture.repeat.x) / 2;
         texture.repeat.y = Math.min(1, aspect / screenAspect);
         texture.offset.y = (1 - texture.repeat.y) / 2;
         screenMaterial.map.dispose();
@@ -353,7 +371,11 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
 
   const chairMaterials = {
     Fabric: fabric,
-    Shell: pbr(0x392525, { roughness: 0.79 }),
+    Shell: pbr(0xffffff, {
+      roughness: 0.72,
+      normalMap: fabric.normalMap,
+      normalScale: new T.Vector2(0.1, 0.1),
+    }),
     Piping: pbr(0x9d6767, { roughness: 0.94 }),
     Metal: pbr(0x292827, { roughness: 0.44, metalness: 0.46 }),
     Cup: pbr(0x100e0e),
@@ -361,33 +383,26 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
   const upholstery = { Standard: 0x5d6874, Gold: 0xad731b, Premium: 0xa6416e };
   const matrix = new T.Matrix4();
   const color = new T.Color();
-  const batches = [];
-  const lightShapes = new Map();
-  lighter?.scene.traverse((part) => {
-    if (part.isMesh) lightShapes.set(part.name, part.geometry);
-  });
-  model.scene.traverse((part) => {
-    if (!part.isMesh) return;
-    const batch = new T.InstancedMesh(
-      part.geometry,
-      chairMaterials[part.name] ?? chairMaterials.Shell,
-      seats.length,
-    );
-    batch.receiveShadow = true;
-    batch.castShadow = part.name === 'Shell' || part.name === 'Fabric';
-    for (let i = 0; i < seats.length; i++) {
-      const seat = seats[i];
-      matrix.makeTranslation(seat.x, seat.y, seat.z);
-      batch.setMatrixAt(i, matrix);
-      if (part.name === 'Fabric') batch.setColorAt(i, color.setHex(upholstery[seat.tier]));
+  const seatInstances = createSeatBatches(
+    scene,
+    [model, light ?? model, distant ?? light ?? model],
+    chairMaterials,
+  );
+  seats.forEach(({ tier }, i) => seatInstances.setColor(i, upholstery[tier]));
+
+  let needsDetail = deferDetail && Boolean(light || distant);
+  async function loadDetail() {
+    if (!needsDetail) return false;
+    needsDetail = false;
+    try {
+      seatInstances.replaceDetail(await gltfLoader.loadAsync(seatModel));
+      return true;
+    } catch {
+      // Keep the standard model usable and retry on the next quality switch.
+      needsDetail = true;
+      return false;
     }
-    batch.computeBoundingSphere();
-    batch.userData.detail = part.geometry;
-    batch.userData.light = lightShapes.get(part.name) ?? part.geometry;
-    batch.name = part.name;
-    batches.push(batch);
-    scene.add(batch);
-  });
+  }
 
   // Each base gets a baked ambient contact decal at all quality settings.
   const contact = canvasTexture(64, 64, (ctx) => {
@@ -411,7 +426,7 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     }),
     seats.length,
   );
-  const ledGeometry = new T.BoxGeometry(0.25, 0.034, 0.048);
+  const ledGeometry = new T.BoxGeometry(0.215, 0.027, 0.045);
   const markers = new T.InstancedMesh(
     ledGeometry,
     new T.MeshBasicMaterial({ color: 0xffffff }),
@@ -438,21 +453,20 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     focus: 0xffffff,
     hover: 0xffe3a4,
   };
-  const fabricBatch = batches.find((batch) => batch.name === 'Fabric');
+  const hiddenScale = new T.Vector3();
   function updateIndicators(statuses, selected, hovered, focus) {
     for (let i = 0; i < seats.length; i++) {
       const { id, x, y, z, tier } = seats[i];
       const accent = focus === id ? 'focus' : selected.has(id) ? 'selected' : hovered === id ? 'hover' : '';
       const cloth = selected.has(id) ? 0x00967a : focus === id ? 0xe5d5ad : upholstery[tier];
-      fabricBatch?.setColorAt(i, color.setHex(cloth));
+      seatInstances.setColor(i, cloth);
       markers.setColorAt(i, color.set(ledColors[accent || statuses.get(id)] ?? tiers[tier].color));
       // A short mint bar floats just above the selected chair back.
       matrix.makeTranslation(x, y + 1.17, z + 0.332);
-      if (!accent) matrix.scale(vector(0, 0, 0));
+      if (!accent) matrix.scale(hiddenScale);
       accents.setMatrixAt(i, matrix);
       accents.setColorAt(i, color.setHex(ledColors[accent || 'selected']));
     }
-    if (fabricBatch) fabricBatch.instanceColor.needsUpdate = true;
     markers.instanceColor.needsUpdate = true;
     accents.instanceColor.needsUpdate = true;
     accents.instanceMatrix.needsUpdate = true;
@@ -460,7 +474,8 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
   function setLighting(lightsOff, lowQuality) {
     for (const sconce of sconces) sconce.visible = !lightsOff && !lowQuality;
     practical.color.setRGB(...(lightsOff ? [0.045, 0.027, 0.013] : [2.4, 1.48, 0.72]));
-    practicalGlow.opacity = lightsOff ? 0 : 1;
+    practicalGlow.opacity = lightsOff ? 0 : lowQuality ? 1 : 0.65;
+    spillMaterial.opacity = lightsOff ? 0.06 : 0.36;
     ambient.intensity = lightsOff ? 0.11 : 1.3;
     fill.intensity = lightsOff ? 0 : lowQuality ? 1.25 : 1.05;
     rearFill.intensity = lightsOff ? 0 : 0.76;
@@ -472,5 +487,14 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     markers.visible = accents.visible = !lightsOff;
   }
 
-  return { roof, fill, batches, targets: [...batches, markers], screen, setLighting, updateIndicators };
+  return {
+    roof,
+    fill,
+    seatInstances,
+    loadDetail,
+    targets: [...seatInstances.batches, markers],
+    screen,
+    setLighting,
+    updateIndicators,
+  };
 }

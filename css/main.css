@@ -1892,3 +1892,75 @@ body:has(dialog[open]) {
     margin-bottom: 4px;
   }
 }
+
+/* Preserve the publisher's portrait layout and keep filter state visible. */
+.poster-card .poster-image {
+  aspect-ratio: 2 / 3;
+  border: 1px solid #ffffff10;
+  border-radius: 8px;
+}
+.poster-card .format-chip {
+  left: 10px;
+  bottom: 10px;
+  border: 1px solid #ffffff26;
+  border-radius: 5px;
+  line-height: 1;
+}
+.poster-card h3 {
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+#filter-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: #d6d7df;
+  font-size: 14px;
+  margin: 0 0 14px;
+  padding: 0 12px;
+  border-left: 2px solid var(--red);
+  background: var(--panel);
+}
+#filter-summary span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#clear-filters {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-weight: 600;
+}
+#clear-filters svg {
+  width: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes reveal-film {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .hero-copy > h1,
+  .hero-image:not([hidden]),
+  #seat-number-picker[open],
+  .city-picker[open] {
+    animation: reveal-film 0.25s ease-out;
+  }
+  .poster-action,
+  .button,
+  .booking-shell button {
+    transition:
+      color 0.16s,
+      background-color 0.16s,
+      border-color 0.16s;
+  }
+}

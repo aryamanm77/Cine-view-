@@ -2,7 +2,7 @@
 
 | Asset | Origin and permissions |
 | --- | --- |
-| Cinema chair geometry and two GLB files | Original geometry made for CineView. The source generator is in `scripts/generate-seat.mjs`. |
+| Cinema chair geometry and three GLB files | Original geometry made for CineView. The source generator is in `scripts/generate-seat.mjs`. |
 | Auditorium, exit sign texture, contact and light decals, and favicon | Original geometry and graphics made for CineView. |
 | Upholstery maps | [Fabric 032](https://ambientcg.com/view?id=Fabric032) by ambientCG, released under CC0. The albedo, OpenGL normal and roughness maps were downsampled and converted to WebP. |
 | Carpet maps | [Carpet 012](https://ambientcg.com/view?id=Carpet012) by ambientCG, released under CC0. The albedo was desaturated and adjusted. The included albedo, OpenGL normal, roughness and AO maps were downsampled and converted to WebP. |

@@ -21,6 +21,9 @@ function readCache() {
     const saved = JSON.parse(localStorage.getItem(cacheKey));
     if (
       saved &&
+      Number.isFinite(saved.updated) &&
+      saved.updated >= 0 &&
+      saved.updated <= Date.now() &&
       ['current', 'soon', 'history'].every((key) => Array.isArray(saved[key]) && saved[key].every(validItem))
     )
       return saved;

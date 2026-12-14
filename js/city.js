@@ -45,7 +45,7 @@ export function normalizeCity(value) {
   const cleaned = value.trim().replace(/\s+/g, ' ');
   if (!/^[\p{L}][\p{L}\p{M} .-]{1,55}$/u.test(cleaned)) return '';
   return (
-    aliases[cleaned.toLowerCase()] ||
+    (Object.hasOwn(aliases, cleaned.toLowerCase()) && aliases[cleaned.toLowerCase()]) ||
     cities.find((c) => c.toLowerCase() === cleaned.toLowerCase()) ||
     pretty(cleaned)
   );

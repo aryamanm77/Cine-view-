@@ -2,7 +2,7 @@ import * as T from 'three';
 import { seats } from './seats.js';
 
 // Only the visible GLB parts and their headrest lights are targets. Instance
-// order is shared across batches. A miss between chairs must stay a miss.
+// slots are mapped back to stable seat numbers. A miss between chairs must stay a miss.
 export function seatInteraction(canvas, controller, targets, pinAt, onSelect, onHover) {
   const coords = new T.Vector2();
   const ray = new T.Raycaster();
@@ -21,7 +21,7 @@ export function seatInteraction(canvas, controller, targets, pinAt, onSelect, on
     if (pin) return pin;
     ray.setFromCamera(coords, controller.camera);
     const hit = ray.intersectObjects(targets, false)[0];
-    return hit ? seats[hit.instanceId] : null;
+    return hit ? seats[hit.object.userData.seatIndices?.[hit.instanceId] ?? hit.instanceId] : null;
   }
   function clear() {
     pointer = null;

@@ -25,7 +25,8 @@ document.addEventListener(
       delete img.dataset.poster;
     } else if (img.closest('.poster-image')) {
       img.replaceWith(img.closest('.poster-image').getAttribute('aria-label').slice(5));
-    } else img.style.visibility = 'hidden';
+    } else if (img.closest('.summary-film')) img.hidden = true;
+    else img.style.visibility = 'hidden';
   },
   true,
 );
@@ -79,8 +80,10 @@ import {
 } from 'lucide';
 
 export const icon = (name, extra = '') => `<i data-lucide="${name}" aria-hidden="true" ${extra}></i>`;
-export const icons = () =>
+export function icons(root = document) {
+  if (!root.querySelector('[data-lucide]')) return;
   createIcons({
+    root,
     icons: {
       House,
       Clapperboard,
@@ -128,6 +131,10 @@ export const icons = () =>
       Wallet,
     },
   });
+  // Lucide copies the placeholder attribute to its SVG. Mark it complete
+  // so later updates never replace an already rendered icon.
+  for (const svg of root.querySelectorAll('svg[data-lucide]')) svg.removeAttribute('data-lucide');
+}
 
 export const esc = (value) =>
   String(value).replace(

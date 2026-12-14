@@ -9,12 +9,21 @@ CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian 
 - The cinema directory is a snapshot. Links open the operator’s site or a targeted showtime search. Google Maps provides broader coverage. Use the operator’s site for current venues, prices, dates and tickets.
 - Only the explicitly marked demo schedule enters the simulated 3D booking flow. A separate city identifier keeps local demo seat reservations apart.
 
+## December 2026 upgrade
+
+See [the before-and-after report](UPGRADE.md) for measured rendering costs, compatibility, testing and limits. The same six pages, demonstration checkout and browser storage keys are retained.
+
+- Search, genre, language and release tabs are reflected in the current catalogue URL. Use **Clear filters** to reset a search. The date is also retained when returning from seat selection.
+- The desktop booking panel lists each section, row range and price. The smaller layout uses a compact tier strip and scrollable selected seats. Each selected seat has a separate preview and remove action.
+- Low and Medium start with the standard and distant chair models. High and Ultra enable the close-up model. Switching profiles keeps the current seats and camera.
+
 ## Run locally
 
 Use Node.js 20.19 or later on the 20.x line, or Node.js 22.12 or newer, with npm. Vite serves the six HTML pages and resolves the JavaScript modules.
 
 ```sh
 npm ci
+npm test
 npm run dev
 ```
 
@@ -48,7 +57,7 @@ The room is about 17 by 27 metres. Rows are 1.45 metres apart, with 28.7 cm rise
 | `index.html`, `movies.html` | Featured film carousel and movie directory |
 | `movie-details.html` | Film details, teaser, venue and showtime selection |
 | `booking.html`, `js/booking.js` | Seat-number selection, viewer controls and booking summary |
-| `js/auditorium.js` | Geometry, GLB instances, lighting, screen and material maps |
+| `js/auditorium.js`, `js/seat-batches.js` | Geometry, visible instance lists, levels of detail, lighting, screen and material maps |
 | `js/camera.js`, `js/seat-interaction.js` | Camera states, transitions, raycasting and seat hit detection |
 | `js/renderer.js` | WebGL, quality profiles, resize, recovery and frame-rate sampling |
 | `js/data.js`, `js/seats.js`, `js/booking-store.js` | Movie and seat data, pricing, inventory and local persistence |
@@ -56,7 +65,13 @@ The room is about 17 by 27 metres. Rows are 1.45 metres apart, with 28.7 cm rise
 | `assets/` | Original GLB geometry, compressed maps and poster art, teaser, and font licenses |
 | `scripts/` | Seat model generator and Chromium verification scripts |
 
-The seat GLBs were created for this project. To regenerate them, run `node scripts/generate-seat.mjs` followed by `node scripts/generate-seat.mjs --light`. Both share the same dimensions and material slots.
+The seat GLBs were created for this project. To regenerate them, run the following commands. The three models share the same dimensions. The distant model omits subpixel trim and cup details.
+
+```sh
+node scripts/generate-seat.mjs
+node scripts/generate-seat.mjs --light
+node scripts/generate-seat.mjs --distant
+```
 
 Temporary selections use SessionStorage. Final bookings use LocalStorage, and availability is scoped to film, venue, date and time. Other tabs using the same origin refresh their inventory when a booking changes. On browsers supporting Web Locks, checkout serializes the final availability check and save across tabs.
 

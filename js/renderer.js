@@ -41,6 +41,7 @@ export async function createTheatre({
   const context = canvas.getContext('webgl2', options);
   if (!context) throw new Error('WebGL 2 could not start.');
   const renderer = new T.WebGLRenderer({ ...options, canvas, context });
+  renderer.info.autoReset = false;
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.14;
@@ -75,20 +76,33 @@ export async function createTheatre({
     sample = null,
     statistics = null;
 
+  const maxSize = context.getParameter(context.MAX_RENDERBUFFER_SIZE);
+  let effectsRatio = 0;
   const observer = new ResizeObserver(() => {
     resize();
     invalidate();
   });
   observer.observe(holder);
+  function releaseEffects() {
+    composer?.dispose();
+    bloom?.dispose();
+    output?.dispose();
+    composer = bloom = output = null;
+  }
   function resize() {
     const w = holder.clientWidth,
       h = holder.clientHeight;
     if (!w || !h) return;
+    // Cap the drawing buffer on high-DPI and ultrawide displays.
+    const pixels = quality === 'Ultra' ? 5200000 : 3400000;
+    const resolution = Math.min(ratio, Math.sqrt(pixels / (w * h)), maxSize / Math.max(w, h));
+    if (resolution !== renderer.getPixelRatio()) renderer.setPixelRatio(resolution);
     renderer.setSize(w, h, false);
     controller.resize(w, h);
     projection?.resize(w, h);
     if (composer) {
-      composer.setPixelRatio(ratio);
+      if (effectsRatio !== resolution) composer.setPixelRatio(resolution);
+      effectsRatio = resolution;
       composer.setSize(w, h);
     }
   }
@@ -96,22 +110,26 @@ export async function createTheatre({
     quality = value === 'Auto' ? auto : profiles[value] ? value : auto;
     const profile = profiles[quality];
     ratio = Math.min(devicePixelRatio || 1, profile.ratio);
-    renderer.setPixelRatio(ratio);
     layout.setLighting(lightsOff, quality === 'Low');
-    for (const batch of layout.batches) {
-      batch.geometry =
-        quality === 'Low' || quality === 'Medium' ? batch.userData.light : batch.userData.detail;
-    }
+    if (!profile.bloom && composer) releaseEffects();
     renderer.shadowMap.enabled = Boolean(profile.shadow);
     layout.fill.castShadow = Boolean(profile.shadow);
-    if (profile.shadow && layout.fill.shadow.mapSize.x !== profile.shadow) {
+    if (!profile.shadow || layout.fill.shadow.mapSize.x !== profile.shadow) {
       layout.fill.shadow.map?.dispose();
       layout.fill.shadow.map = null;
-      layout.fill.shadow.mapSize.setScalar(profile.shadow);
+      if (profile.shadow) layout.fill.shadow.mapSize.setScalar(profile.shadow);
     }
     renderer.shadowMap.needsUpdate = true;
+    if (profile.shadow)
+      layout.loadDetail().then((changed) => {
+        if (changed && !disposed && renderer.shadowMap.enabled) {
+          renderer.shadowMap.needsUpdate = true;
+          invalidate();
+        }
+      });
     if (profile.bloom && !composer) {
       composer = new EffectComposer(renderer);
+      effectsRatio = renderer.getPixelRatio();
       composer.addPass(new RenderPass(scene, controller.camera));
       bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.19, 0.29, 1.12);
       output = new OutputPass();
@@ -133,7 +151,14 @@ export async function createTheatre({
     if (lost || disposed || !activeFilm || !layout) return;
     const continuous = controller.update(now) || now < runUntil || sample || projection?.needsFrames;
     layout.roof.visible = controller.camera.position.y < 8.23;
+    layout.seatInstances.update(
+      controller.camera,
+      quality,
+      holder.clientHeight,
+      renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
+    );
     projection?.render(controller.camera);
+    renderer.info.reset();
     if (profiles[quality].bloom && composer && !projection?.embedded) composer.render();
     else renderer.render(scene, controller.camera);
     labels.render(controller);
@@ -144,7 +169,7 @@ export async function createTheatre({
         statistics = {
           fps: Math.round((((sample.frames - 1) * 1000) / (now - sample.start)) * 10) / 10,
           quality,
-          ratio: Math.round(ratio * 100) / 100,
+          ratio: Math.round(renderer.getPixelRatio() * 100) / 100,
           triangles: renderer.info.render.triangles,
           width: canvas.width,
           height: canvas.height,
@@ -162,7 +187,14 @@ export async function createTheatre({
         const profile = profiles[quality];
         if (average > 34 && ratio > profile.floor) {
           ratio = Math.max(profile.floor, ratio - 0.13);
-          renderer.setPixelRatio(ratio);
+          resize();
+          framesSinceResize = 0;
+        } else if (
+          average < 22 &&
+          ratio < Math.min(devicePixelRatio || 1, profile.ratio) &&
+          framesSinceResize > 90
+        ) {
+          ratio = Math.min(devicePixelRatio || 1, profile.ratio, ratio + 0.08);
           resize();
           framesSinceResize = 0;
         }
@@ -198,7 +230,7 @@ export async function createTheatre({
   });
 
   try {
-    layout = await buildAuditorium(scene, film, onProgress, invalidate);
+    layout = await buildAuditorium(scene, film, onProgress, invalidate, !profiles[auto].shadow);
     projection = cinemaProjection({ holder, film, screen: layout.screen, invalidate, report: onTrailer });
     pointer = seatInteraction(canvas, controller, layout.targets, labels.pinAt, onSelect, onHover);
     applyQuality('Auto');
@@ -230,16 +262,14 @@ export async function createTheatre({
     }
     scene.traverse((object) => {
       release(object.geometry);
-      release(object.userData.detail);
-      release(object.userData.light);
+      if (object.isInstancedMesh) release(object);
       if (object.material) {
         for (const value of Object.values(object.material)) if (value?.isTexture) release(value);
         release(object.material);
       }
     });
-    composer?.dispose();
-    bloom?.dispose();
-    output?.dispose();
+    layout?.fill.shadow.dispose();
+    releaseEffects();
     renderer.dispose();
     canvas.remove();
   }

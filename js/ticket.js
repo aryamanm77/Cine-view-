@@ -42,7 +42,7 @@ async function renderTicket(item) {
         <div class="ticket-information">
           <dl><div><dt>Showtime</dt><dd>${ticketDate(item)}<br>${formatTime(item.time)}</dd></div>
             <div><dt>Auditorium</dt><dd>${esc(item.room)}</dd></div><div><dt>Seats</dt><dd>${esc(item.seats.join(', '))}</dd></div>
-            <div><dt>Total</dt><dd>${money(item.total, item.currency ?? 'USD')}</dd></div><div><dt>Guest</dt><dd>${esc(item.customer.name)}</dd></div>
+            <div><dt>Total</dt><dd>${money(item.total, /^[A-Z]{3}$/.test(item.currency) ? item.currency : 'USD')}</dd></div><div><dt>Guest</dt><dd>${esc(item.customer?.name ?? 'Guest')}</dd></div>
             <div><dt>Booking ID</dt><dd>${esc(item.id)}</dd></div></dl>
         </div>
         <div class="ticket-code"><img id="qr" hidden width="156" height="156" alt="QR code for booking ${esc(item.id)}"><p id="qr-message" role="status"></p></div>
@@ -103,8 +103,8 @@ function saveTicket(item, qr) {
     ['SHOWTIME', `${ticketDate(item)} · ${formatTime(item.time)}`],
     ['AUDITORIUM', item.room],
     ['SEATS', item.seats.join(', ')],
-    ['DEMO TOTAL', money(item.total, item.currency ?? 'USD')],
-    ['GUEST', item.customer.name],
+    ['DEMO TOTAL', money(item.total, /^[A-Z]{3}$/.test(item.currency) ? item.currency : 'USD')],
+    ['GUEST', item.customer?.name ?? 'Guest'],
     ['BOOKING ID', item.id],
   ];
   let y = 300;

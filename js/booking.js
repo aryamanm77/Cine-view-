@@ -6,7 +6,7 @@ import { seatById, seatRows, seats } from './seats.js';
 import { cover, chrome, icon, icons } from './ui.js';
 
 const show = getShow();
-const detailsUrl = `./movie-details.html?film=${show.film.id}#showtimes`;
+const detailsUrl = `./movie-details.html?film=${show.film.id}&date=${show.date}#showtimes`;
 chrome('3d');
 const main = document.querySelector('#main');
 if (show.film.status !== 'now') {
@@ -76,11 +76,11 @@ function mount() {
         </div>
       </section>
       <aside class="booking-summary" aria-label="Booking summary">
-        <div class="summary-film"><img src="${cover(show.film)}" alt=""><div><h2>${show.film.title}</h2><p>${show.film.format} · ${show.film.language}</p><p>${show.theatre.name} · ${show.theatre.room}</p></div></div>
-        <div id="section-legend">${Object.entries(tiers)
+        <div class="summary-film"><img src="${cover(show.film)}" alt=""><div><h2>${show.film.title}</h2><p class="summary-session">${dateLabel(show.date)} · ${formatTime(show.time)}</p><p>${show.film.format} · ${show.film.language}</p><p>${show.theatre.name} · ${show.theatre.room}</p></div></div>
+        <div class="tier-heading">Choose a section</div><div id="section-legend">${Object.entries(tiers)
           .map(
             ([name, tier]) =>
-              `<button data-tier="${name}" style="--tier:${tier.color}" aria-label="Choose ${name} seat, rows ${tier.rows}, ${money(tier.price)}">${icon('armchair')}<span>${name}<small>${tier.rows} · ${money(tier.price)}</small></span></button>`,
+              `<button data-tier="${name}" style="--tier:${tier.color}" aria-label="Choose ${name} seat, rows ${tier.rows}, ${money(tier.price)}">${icon('armchair')}<span>${name}<small>${tier.rows} <i>·</i> <b>${money(tier.price)}</b></small></span>${icon('chevron-right')}</button>`,
           )
           .join('')}</div>
         <div id="inspect" hidden>
@@ -93,6 +93,8 @@ function mount() {
         <div class="booking-cart" id="booking-cart">
           <h3>Your seats <span id="seat-count">0</span></h3>
           <div id="picked-seats"></div>
+          <div class="preview-tip">${icon('eye')}<span>Choose <strong>Preview</strong> to compare the view from each seat.</span></div>
+          <div class="summary-key seat-legend"><span>Available</span><span>Selected</span><span>Reserved</span><span>Booked</span></div>
           <div class="summary-total"><div><span id="cart-caption">Total</span><strong id="total">${money(0)}</strong></div>
           <button class="button button-primary" id="confirm" disabled>Confirm booking ${icon('arrow-right')}</button></div>
         </div>
@@ -145,7 +147,16 @@ function mount() {
   const picker = $('seat-number-picker');
   const seatNumber = $('seat-number');
   const seatRow = $('seat-row');
+  let optionKey = '',
+    optionStatus;
   function updateSeatOptions() {
+    const key = seatRow.value + '|' + [...chosen].join(',');
+    if (key === optionKey && optionStatus === status) {
+      updateAddButton();
+      return;
+    }
+    optionKey = key;
+    optionStatus = status;
     const current = seatNumber.value;
     const options = Object.entries(tiers)
       .map(([name, tier]) => {
@@ -168,7 +179,7 @@ function mount() {
       seatNumber.value = current;
     const row = seatRows.find(([first]) => first.letter === seatRow.value);
     $('row-shortcuts').innerHTML = row
-      ? `<p>${row[0].tier} · ${money(row[0].price)} each</p><div>${row
+      ? `<p>${row[0].tier} · ${money(row[0].price)} each <span>Tap a seat to add it</span></p><div>${row
           .map(({ id }) => {
             const state = chosen.has(id) ? 'selected' : status.get(id);
             return `<button type="button" data-quick="${id}" aria-label="${id}, ${state}" title="${id} · ${state}" class="${state}" ${state === 'available' ? '' : 'disabled'}>${id}</button>`;
@@ -268,6 +279,7 @@ function mount() {
     if (chosen.has(candidate.id)) preview(candidate);
     else select(candidate);
   };
+  let cartKey;
   function update() {
     inspect(candidate);
     const hideTrailerControls = !engine || unsupported || mode === 'overhead';
@@ -285,6 +297,15 @@ function mount() {
     $('total').textContent = total;
     $('confirm').disabled = !chosen.size;
     const pickedSeats = $('picked-seats');
+    const key = [Boolean(engine && !unsupported), ...chosen].join('|');
+    if (key === cartKey) {
+      for (const preview of pickedSeats.querySelectorAll('[data-preview]'))
+        preview.setAttribute('aria-pressed', mode === 'seat' && viewing === preview.dataset.preview);
+      updateSeatOptions();
+      icons();
+      return;
+    }
+    cartKey = key;
     const scrollLeft = pickedSeats.scrollLeft;
     pickedSeats.innerHTML = chosen.size
       ? [...chosen]
@@ -292,12 +313,14 @@ function mount() {
             const seat = seatById.get(id);
             const label =
               engine && !unsupported
-                ? `<button data-preview="${id}" aria-label="Preview seat ${id}" aria-pressed="${mode === 'seat' && viewing === id}"><span>Preview</span><strong>${id}</strong></button>`
+                ? `<button data-preview="${id}" aria-label="Preview seat ${id}" aria-pressed="${mode === 'seat' && viewing === id}"><span>${icon('eye')} Preview</span><strong>${id}</strong></button>`
                 : `<strong class="seat-chip-id">${id}</strong>`;
             return `<div class="seat-chip" title="${seat.tier} · ${money(seat.price)}">${label}<button data-remove="${id}" aria-label="Remove seat ${id}">${icon('x')}</button></div>`;
           })
           .join('')
-      : '<p>Tap a chair or use Find seat to choose a number.</p>';
+      : unsupported
+        ? '<p>Choose a row and seat number above.</p>'
+        : '<p>Tap a chair to inspect it, then add it to preview.</p>';
     pickedSeats.scrollLeft = scrollLeft;
     updateSeatOptions();
     icons();
@@ -413,9 +436,33 @@ function mount() {
 
   for (const button of viewer.querySelectorAll('[data-mode]'))
     button.addEventListener('click', () => view(button.dataset.mode));
-  $('return-view').addEventListener('click', () => {
+  const returnView = $('return-view');
+  function returnToAuditorium() {
+    if (mode !== 'seat') return;
     view(previewReturn);
     engine?.canvas.focus({ preventScroll: true });
+  }
+  returnView.addEventListener('click', returnToAuditorium);
+  // A drag on the canvas can suppress the next compatibility click in
+  // Chromium. Accept a stationary touch release too. The mode guard above
+  // ensures a following native click never restarts the camera flight.
+  let returnTap = null;
+  returnView.addEventListener('pointerdown', (event) => {
+    returnTap =
+      event.pointerType === 'touch' && event.isPrimary
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+        : null;
+  });
+  returnView.addEventListener('pointercancel', () => {
+    returnTap = null;
+  });
+  returnView.addEventListener('pointerup', (event) => {
+    const tap = returnTap;
+    returnTap = null;
+    if (!tap || tap.id !== event.pointerId || Math.hypot(tap.x - event.clientX, tap.y - event.clientY) > 8)
+      return;
+    const target = document.elementFromPoint(event.clientX, event.clientY);
+    if (returnView.contains(target)) returnToAuditorium();
   });
   $('zoom-in').addEventListener('click', () => engine?.controller.zoom(0.83));
   $('zoom-out').addEventListener('click', () => engine?.controller.zoom(1.19));
@@ -494,8 +541,7 @@ function mount() {
     if (!chosen.size || !persist()) return;
     location.href = `./checkout.html?${showParams(show)}`;
   });
-  window.addEventListener('storage', (event) => {
-    if (event.key !== null && event.key !== 'cineview.bookings.v1') return;
+  function syncInventory() {
     status = inventory(show);
     const removed = [...chosen].filter((id) => status.get(id) !== 'available');
     if (removed.length) {
@@ -506,6 +552,15 @@ function mount() {
       announce(`Seats ${removed.join(', ')} are no longer available.`);
     }
     update();
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === 'cineview.bookings.v1') syncInventory();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) syncInventory();
+  });
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) engine?.destroy();
   });
 
   view('overview');

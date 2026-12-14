@@ -1,5 +1,18 @@
 # Testing results
 
+## 14 December 2026 upgrade
+
+See [UPGRADE.md](UPGRADE.md) for the current release comparison, reproduction procedure and limitations. Run `npm test` after installing dependencies. It checks all seats with the three GLBs and verifies booking history preservation. Two additional Playwright checks cover catalogue state, storage denial and per-view rendering costs.
+
+```sh
+node scripts/browser-upgrade.mjs
+SCREENSHOTS_DIR=./captures node scripts/browser-render-cost.mjs
+```
+
+The browser checks use the same environment variables as the existing suite.
+
+## Earlier test runs
+
 The production build was tested with Chromium 156 on Linux. The browser was run headlessly with SwiftShader for 3D and with WebGL disabled for the 2D fallback. The source archive includes the browser checks in `scripts/`.
 
 ## Redesigned 3D booking

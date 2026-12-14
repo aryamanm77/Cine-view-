@@ -2,16 +2,34 @@ import { seatById, seats } from './seats.js';
 
 const BOOKINGS = 'cineview.bookings.v1';
 const DRAFT = 'cineview.draft.v1';
-const get = (store, key, fallback) => {
-  try {
-    return JSON.parse(store.getItem(key)) ?? fallback;
-  } catch {
-    return fallback;
-  }
-};
+function readBookings() {
+  const records = JSON.parse(localStorage.getItem(BOOKINGS) ?? '[]');
+  if (!Array.isArray(records)) throw new Error('Unexpected booking history format.');
+  return records;
+}
 
-export const getBookings = () => get(localStorage, BOOKINGS, []);
-export const getDraft = () => get(sessionStorage, DRAFT, null);
+export function getBookings() {
+  try {
+    return readBookings().filter(
+      (record) =>
+        record &&
+        typeof record.id === 'string' &&
+        Array.isArray(record.seats) &&
+        typeof record.time === 'string' &&
+        Number.isFinite(Date.parse(record.date + 'T12:00:00')),
+    );
+  } catch {
+    return [];
+  }
+}
+export function getDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT));
+    return Array.isArray(draft?.seats) ? draft : null;
+  } catch {
+    return null;
+  }
+}
 export const setDraft = (draft) => sessionStorage.setItem(DRAFT, JSON.stringify(draft));
 export const showKey = (show) => `${show.film.id}|${show.theatre.id}|${show.date}|${show.time}`;
 
@@ -64,7 +82,14 @@ export async function confirmBooking(show, seatIds, customer, payment) {
       payment,
       createdAt: new Date().toISOString(),
     };
-    localStorage.setItem(BOOKINGS, JSON.stringify([booking, ...getBookings()]));
+    // Refuse to overwrite unreadable history. Preserve unknown legacy fields.
+    let history;
+    try {
+      history = readBookings();
+    } catch {
+      throw new Error('Cannot read saved tickets. Check browser storage before trying again.');
+    }
+    localStorage.setItem(BOOKINGS, JSON.stringify([booking, ...history]));
     try {
       sessionStorage.removeItem(DRAFT);
     } catch {

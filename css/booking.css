@@ -1021,3 +1021,188 @@ body.theatre-expanded {
     display: none;
   }
 }
+
+/* Keep every seat action at finger size, including when the cart scrolls. */
+#section-legend button > svg:last-child,
+.tier-heading,
+.booking-cart .summary-key,
+.preview-tip {
+  display: none;
+}
+#section-legend small i {
+  font-style: normal;
+}
+#section-legend button {
+  box-shadow: inset 0 2px color-mix(in srgb, var(--tier) 76%, transparent);
+}
+.seat-chip [data-preview] {
+  min-width: 72px;
+  background: #b9f5e3;
+}
+.seat-chip [data-preview] span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.seat-chip [data-preview] svg {
+  width: 14px;
+  height: 14px;
+}
+.seat-chip [data-preview][aria-pressed='true'] {
+  background: white;
+  color: #075444;
+}
+.seat-chip [data-remove] {
+  color: #c3e8df;
+}
+#row-shortcuts p {
+  margin-top: 16px;
+  font-weight: 650;
+}
+#row-shortcuts p span {
+  font-size: 12px;
+  color: #c0c4d1;
+  display: block;
+  font-weight: 450;
+  margin-top: 3px;
+}
+#row-shortcuts > div {
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: 5px;
+}
+@media (min-width: 378px) {
+  #row-shortcuts > div {
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+    gap: 4px;
+  }
+}
+#row-shortcuts button.booked {
+  color: #adbdcf;
+  background: #242a33;
+  opacity: 1;
+}
+#row-shortcuts button.reserved {
+  color: #e6b386;
+  background: #35281f;
+  opacity: 1;
+}
+@media (min-width: 961px) and (min-height: 721px) {
+  .booking-top p {
+    display: none;
+  }
+  .booking-summary {
+    --pad: 18px;
+  }
+  .booking-summary .summary-film {
+    display: flex;
+    align-items: center;
+    padding-block: 16px;
+  }
+  .summary-film .summary-session {
+    color: #f5f5fc;
+    font-size: 14px;
+  }
+  #section-legend {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  #section-legend button {
+    min-height: 45px;
+    gap: 10px;
+    padding-inline: 12px;
+    font-size: 14px;
+    box-shadow: none;
+  }
+  #section-legend button > span {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 1fr 1.36fr;
+    align-items: center;
+  }
+  #section-legend small {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    margin: 0;
+    color: #dddce3;
+  }
+  #section-legend small i {
+    display: none;
+  }
+  #section-legend small:before {
+    content: 'Rows';
+    margin-right: 0.3em;
+  }
+  #section-legend small b {
+    color: var(--tier);
+    margin-left: auto;
+    font-size: 14px;
+  }
+  #section-legend button > svg:last-child {
+    display: block;
+    width: 16px;
+  }
+  .booking-cart h3 {
+    margin-top: 14px;
+  }
+  .booking-cart .summary-key {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    margin: auto 0 13px;
+    padding-top: 12px;
+    color: #c0c1cb;
+  }
+  .summary-total {
+    margin-top: 0;
+  }
+  .booking-cart {
+    min-height: 168px;
+  }
+  #picked-seats {
+    min-height: 46px;
+  }
+  #picked-seats p {
+    line-height: 1.6;
+  }
+  .booking-summary .summary-total {
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 961px) and (min-height: 835px) {
+  .tier-heading:has(+ #section-legend:not([hidden])) {
+    display: block;
+    padding-top: 15px;
+    font-weight: 650;
+    font-size: 16px;
+  }
+  .has-seats:has([data-preview]) .preview-tip {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: #c2c3ce;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-top: 10px;
+  }
+  .preview-tip svg {
+    color: #89ead0;
+  }
+}
+@media (max-width: 365px) {
+  .seat-chip [data-preview] {
+    min-width: 55px;
+  }
+  .seat-chip [data-preview] svg {
+    display: none;
+  }
+}
+@media (hover: hover) {
+  .seat-chip [data-preview]:hover,
+  #row-shortcuts button:enabled:hover {
+    background: #defdf4;
+    color: #102821;
+  }
+}

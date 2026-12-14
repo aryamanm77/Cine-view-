@@ -19,7 +19,8 @@ import { cover, chrome, icon, icons, esc } from './ui.js';
 const film = findFilm(new URLSearchParams(location.search).get('film')) ?? defaultFilm;
 const clip = clipFor(film);
 const mediaLabel = clip?.kind ?? (clip?.file ? 'Teaser' : 'Trailer');
-let day = dates()[0];
+const requestedDay = new URLSearchParams(location.search).get('date');
+let day = dates().includes(requestedDay) ? requestedDay : dates()[0];
 chrome('movies');
 document.title = `${film.title} | CineView`;
 document.querySelector('#main').innerHTML = `
@@ -55,7 +56,7 @@ document.querySelector('#main').innerHTML = `
           (
             date,
             index,
-          ) => `<button data-date="${date}" aria-label="${dateLabel(date, { weekday: 'long', month: 'long', day: 'numeric' })}" aria-pressed="${!index}">
+          ) => `<button data-date="${date}" aria-label="${dateLabel(date, { weekday: 'long', month: 'long', day: 'numeric' })}" aria-pressed="${date === day}">
         <small>${index ? dateLabel(date, { weekday: 'short' }) : 'Today'}</small><strong>${dateLabel(date, { day: 'numeric' })}</strong><span>${dateLabel(date, { month: 'short' })}</span></button>`,
         )
         .join('')}
@@ -86,6 +87,9 @@ if (film.status === 'now') {
     const button = event.target.closest('[data-date]');
     if (!button) return;
     day = button.dataset.date;
+    const url = new URL(location.href);
+    url.searchParams.set('date', day);
+    history.replaceState(history.state, '', url);
     document
       .querySelectorAll('[data-date]')
       .forEach((item) => item.setAttribute('aria-pressed', item === button));
