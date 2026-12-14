@@ -3,7 +3,33 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { room } from './seats.js';
 
 const vec = (x, y, z) => new T.Vector3(x, y, z);
-const screenTarget = vec(0, room.screenY, room.screenZ + 0.02);
+const screenZ = room.screenZ + 0.012;
+const screenCorners = [-1, 1].flatMap((side) =>
+  [-1, 1].map((height) =>
+    vec((side * room.screenWidth) / 2, room.screenY + (height * room.screenHeight) / 2, screenZ),
+  ),
+);
+const worldUp = vec(0, 1, 0);
+
+function seatFraming(eye) {
+  // Aim between the two screen edges so the near edge of a corner view stays visible.
+  const towardEdge = (side) =>
+    vec((side * room.screenWidth) / 2, room.screenY, screenZ)
+      .sub(eye)
+      .normalize();
+  const forward = towardEdge(-1).add(towardEdge(1)).normalize();
+  const right = forward.clone().cross(worldUp).normalize();
+  const up = right.clone().cross(forward);
+  let halfWidth = 0;
+  let halfHeight = 0;
+  for (const corner of screenCorners) {
+    const offset = corner.clone().sub(eye);
+    const depth = offset.dot(forward);
+    halfWidth = Math.max(halfWidth, Math.abs(offset.dot(right)) / depth);
+    halfHeight = Math.max(halfHeight, Math.abs(offset.dot(up)) / depth);
+  }
+  return { forward, halfWidth, halfHeight };
+}
 const overviewTarget = vec(0, 3.3, 3.5);
 const overviewPosition = vec(0, 8.0, 12.97);
 const clamp = T.MathUtils.clamp;
@@ -33,6 +59,7 @@ export function cinemaCamera(element, invalidate) {
   let drag = null;
   let yaw = 0,
     pitch = 0;
+  let framing;
   const direction = new T.Vector3();
   const pointer = (event) => ({ x: event.clientX, y: event.clientY, id: event.pointerId });
 
@@ -59,13 +86,11 @@ export function cinemaCamera(element, invalidate) {
 
   function fitFov() {
     const aspect = camera.aspect;
-    if (mode === 'seat')
-      camera.fov = clamp(
-        T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(46)) / Math.max(0.85, aspect))),
-        50,
-        83,
-      );
-    else if (mode === 'overhead') {
+    if (mode === 'seat') {
+      // Fit the real screen from this seat, accounting for portrait viewports and angled rows.
+      const halfFov = Math.max(framing.halfWidth / aspect, framing.halfHeight) / 0.89;
+      camera.fov = clamp(T.MathUtils.radToDeg(2 * Math.atan(halfFov)), 27, 163);
+    } else if (mode === 'overhead') {
       // Fit both outside seats and the first/last row in portrait and landscape.
       camera.fov = clamp(T.MathUtils.radToDeg(2 * Math.atan(Math.max(9.65, 7.4 / aspect) / 19.4)), 50, 97);
     } else camera.fov = aspect < 0.74 ? 65 : 59;
@@ -119,10 +144,11 @@ export function cinemaCamera(element, invalidate) {
 
   function fromSeat(seat) {
     const eye = vec(seat.x, seat.y + 1.193, seat.z - 0.074);
-    const toward = screenTarget.clone().sub(eye).normalize();
+    framing = seatFraming(eye);
+    const { forward: toward } = framing;
     yaw = Math.atan2(toward.x, -toward.z);
     pitch = Math.asin(toward.y);
-    start('seat', eye, screenTarget.clone(), true);
+    start('seat', eye, eye.clone().addScaledVector(toward, room.rear - screenZ), true);
   }
 
   function keepInside() {

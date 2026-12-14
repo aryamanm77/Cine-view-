@@ -194,12 +194,12 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
   });
 
   // Screen baffle, acoustic curtains and low stage.
-  box(frame, room.screenWidth + 0.26, 5.55, 0.21, 0, room.screenY, room.screenZ - 0.11);
-  box(charcoal, 13.9, 0.29, 1.28, 0, 0.145, room.screenZ + 0.64);
+  box(frame, room.screenWidth + 0.26, room.screenHeight + 0.26, 0.21, 0, room.screenY, room.screenZ - 0.11);
+  box(charcoal, room.screenWidth + 0.5, 0.29, 1.28, 0, 0.145, room.screenZ + 0.64);
   box(timberEdge, shellW, 0.096, 0.08, 0, 0.07, room.screenZ + 1.12);
   for (const sign of [-1, 1]) {
-    for (let fold = 0; fold < 17; fold++) {
-      const x = sign * (6.59 + fold * 0.104);
+    for (let fold = 0; fold < 7; fold++) {
+      const x = sign * (room.screenWidth / 2 + 0.2 + fold * 0.078);
       box(
         fold % 3 === 0 ? acoustic : soundCloth,
         0.11,
@@ -240,11 +240,13 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
         box(metal, 0.06, 0.029, 0.075, sign * (side - 0.494), 5.55, z + 0.09);
       }
     }
-    box(doorMaterial, 1.1, 2.19, 0.11, sign * 7.48, 1.11, room.front + 0.28);
-    box(timber, 1.22, 0.085, 0.13, sign * 7.48, 2.25, room.front + 0.28);
-    for (const offset of [-0.57, 0.57])
-      box(timber, 0.07, 2.21, 0.13, sign * 7.48 + offset, 1.13, room.front + 0.28);
-    box(metal, 0.72, 0.033, 0.065, sign * 7.48, 1.02, room.front + 0.37);
+    // Put the front exits on the side walls beside the wider screen.
+    const exitX = sign * 8.13;
+    const exitZ = room.front + 1.25;
+    box(doorMaterial, 0.11, 2.19, 1.1, exitX, 1.11, exitZ);
+    box(timber, 0.13, 0.085, 1.22, exitX, 2.25, exitZ);
+    for (const offset of [-0.57, 0.57]) box(timber, 0.13, 2.21, 0.07, exitX, 1.13, exitZ + offset);
+    box(metal, 0.065, 0.033, 0.72, exitX - sign * 0.09, 1.02, exitZ);
   }
   const exitMap = canvasTexture(256, 88, (ctx) => {
     ctx.fillStyle = '#10462d';
@@ -259,7 +261,10 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     ctx.fillText('EXIT', 128, 46);
   });
   const exitSign = new T.MeshBasicMaterial({ map: exitMap, color: 0xb5ecb8 });
-  for (const sign of [-1, 1]) box(exitSign, 0.69, 0.235, 0.04, sign * 7.48, 2.53, room.front + 0.41);
+  for (const sign of [-1, 1])
+    box(exitSign, 0.69, 0.235, 0.04, sign * 8.05, 2.53, room.front + 1.25, {
+      angle: (-sign * Math.PI) / 2,
+    });
   for (const x of [-5.75, 5.75]) {
     box(doorMaterial, 1.23, 2.19, 0.1, x, rearY + 1.1, room.rear - 0.1);
     box(exitSign, 0.69, 0.235, 0.04, x, rearY + 2.46, room.rear - 0.18);
@@ -306,7 +311,7 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     }
   });
   const screenMaterial = new T.MeshBasicMaterial({ map: screenImage });
-  const screen = new T.Mesh(new T.PlaneGeometry(room.screenWidth, 5.29), screenMaterial);
+  const screen = new T.Mesh(new T.PlaneGeometry(room.screenWidth, room.screenHeight), screenMaterial);
   screen.position.set(0, room.screenY, room.screenZ + 0.012);
   scene.add(screen);
   const poster = filmArtwork(film, true);
@@ -316,7 +321,7 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
       (texture) => {
         texture.colorSpace = T.SRGBColorSpace;
         const aspect = texture.image.width / texture.image.height;
-        const screenAspect = room.screenWidth / 5.29;
+        const screenAspect = room.screenWidth / room.screenHeight;
         texture.repeat.y = Math.min(1, aspect / screenAspect);
         texture.offset.y = (1 - texture.repeat.y) / 2;
         screenMaterial.map.dispose();
@@ -329,7 +334,7 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
   }
 
   RectAreaLightUniformsLib.init();
-  const bounce = new T.RectAreaLight(0xffe5c1, 4.5, 11.6, 4.9);
+  const bounce = new T.RectAreaLight(0xffe5c1, 4.5, room.screenWidth * 0.92, room.screenHeight * 0.92);
   bounce.position.set(0, room.screenY, room.screenZ + 0.13);
   bounce.lookAt(0, 2.2, 0);
   const ambient = new T.HemisphereLight(0xdedced, 0x7a4c41, 1.3);

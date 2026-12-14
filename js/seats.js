@@ -10,8 +10,9 @@ export const room = {
   rise: 0.287,
   base: 0.16,
   screenZ: -12.65,
-  screenY: 3.56,
-  screenWidth: 12.65,
+  screenY: 3.91,
+  screenWidth: 15.2,
+  screenHeight: 15.2 / 2.39,
 };
 
 export const seatRows = Array.from({ length: 12 }, (_, row) => {

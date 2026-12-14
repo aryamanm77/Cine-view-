@@ -39,7 +39,7 @@ Deploy the contents of `dist/`, including its license notices, to a static HTTPS
 - On phones, the 3D auditorium opens above a compact selection tray. Use **Find seat** to choose a row and an exact seat number. In Overhead, look for the row letters and zoom in to reveal seat numbers. The cart stays available in fullscreen. On the home screen, swipe the featured artwork to switch films and use the filter icon to search or filter by genre and language.
 - Use **Graphics options** for automatic detection, four quality profiles, or a short frame-rate sample. Use the fullscreen control to expand the theatre. Reduced-motion preferences replace camera flights with direct transitions.
 
-The room is about 17 by 27 metres. Rows are 1.45 metres apart, with 28.7 cm risers and roughly 76 cm seat centres. The screen is 12.65 metres wide. The seated camera is about 1.19 metres above each platform, with a slight forward offset from the seat back. The walkthrough camera stays inside the room. Overhead mode removes the visible ceiling when the camera rises above it.
+The room is about 17 by 27 metres. Rows are 1.45 metres apart, with 28.7 cm risers and roughly 76 cm seat centres. The widescreen is 15.2 metres wide. The seated camera frames the screen from the chosen chair and adjusts to portrait or landscape. The seated camera is about 1.19 metres above each platform, with a slight forward offset from the seat back. The walkthrough camera stays inside the room. Overhead mode removes the visible ceiling when the camera rises above it.
 
 ## Source layout
 
