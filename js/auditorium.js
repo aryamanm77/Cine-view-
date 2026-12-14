@@ -332,7 +332,8 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
   const bounce = new T.RectAreaLight(0xffe5c1, 4.5, 11.6, 4.9);
   bounce.position.set(0, room.screenY, room.screenZ + 0.13);
   bounce.lookAt(0, 2.2, 0);
-  scene.add(bounce, new T.HemisphereLight(0xdedced, 0x7a4c41, 1.3));
+  const ambient = new T.HemisphereLight(0xdedced, 0x7a4c41, 1.3);
+  scene.add(bounce, ambient);
   const fill = new T.DirectionalLight(0xffe7d0, 1.05);
   fill.position.set(-1, 8.7, -5.5);
   fill.target.position.set(0, 0.85, 1.0);
@@ -451,5 +452,20 @@ export async function buildAuditorium(scene, film, progress, invalidate) {
     accents.instanceColor.needsUpdate = true;
     accents.instanceMatrix.needsUpdate = true;
   }
-  return { roof, fill, batches, targets: [...batches, markers], sconces, bounce, screen, updateIndicators };
+  function setLighting(lightsOff, lowQuality) {
+    for (const sconce of sconces) sconce.visible = !lightsOff && !lowQuality;
+    practical.color.setRGB(...(lightsOff ? [0.045, 0.027, 0.013] : [2.4, 1.48, 0.72]));
+    practicalGlow.opacity = lightsOff ? 0 : 1;
+    ambient.intensity = lightsOff ? 0.11 : 1.3;
+    fill.intensity = lightsOff ? 0 : lowQuality ? 1.25 : 1.05;
+    rearFill.intensity = lightsOff ? 0 : 0.76;
+    // Keep the screen, exit signs and a faint path along the stairs visible.
+    bounce.visible = lightsOff || !lowQuality;
+    bounce.intensity = lightsOff ? 2.6 : 4.5;
+    stepLight.color.setRGB(...(lightsOff ? [0.45, 0.23, 0.076] : [2.35, 1.12, 0.35]));
+    lowLight.color.setRGB(...(lightsOff ? [0.23, 0.11, 0.04] : [0.48, 0.25, 0.095]));
+    markers.visible = accents.visible = !lightsOff;
+  }
+
+  return { roof, fill, batches, targets: [...batches, markers], screen, setLighting, updateIndicators };
 }

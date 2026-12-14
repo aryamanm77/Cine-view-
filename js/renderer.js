@@ -56,6 +56,7 @@ export async function createTheatre({
   const labels = seatLabels(holder);
   const auto = recommendedProfile(renderer);
   let quality = auto;
+  let lightsOff = false;
   let ratio = 1;
   let frame = 0,
     lost = false,
@@ -96,11 +97,7 @@ export async function createTheatre({
     const profile = profiles[quality];
     ratio = Math.min(devicePixelRatio || 1, profile.ratio);
     renderer.setPixelRatio(ratio);
-    layout.sconces.forEach((sconce) => {
-      sconce.visible = quality !== 'Low';
-    });
-    layout.bounce.visible = quality !== 'Low';
-    layout.fill.intensity = quality === 'Low' ? 1.25 : 1.05;
+    layout.setLighting(lightsOff, quality === 'Low');
     for (const batch of layout.batches) {
       batch.geometry =
         quality === 'Low' || quality === 'Medium' ? batch.userData.light : batch.userData.detail;
@@ -247,12 +244,20 @@ export async function createTheatre({
     canvas.remove();
   }
 
+  function setLightsOff(off) {
+    if (off === lightsOff) return;
+    lightsOff = off;
+    layout.setLighting(lightsOff, quality === 'Low');
+    invalidate();
+  }
+
   return {
     canvas,
     controller,
     auto,
     applyQuality,
     destroy,
+    setLightsOff,
     updateIndicators(status, selected, hovered, focus) {
       labels.sync(selected, focus, status);
       layout.updateIndicators(status, selected, hovered, focus);
@@ -260,6 +265,7 @@ export async function createTheatre({
     },
     show(mode) {
       activeFilm = true;
+      setLightsOff(false);
       projection?.setAvailable(mode !== 'overhead');
       if (mode === 'overhead') controller.overhead();
       else controller.overview();

@@ -1,4 +1,4 @@
-import{q as L,c as E,u,a as v,i,n as $,p as S,l as x,b as w,v as k,w as y,k as F,x as M}from"./ui-DeKzEqad.js";import{c as C}from"./trailers-D7nwF9sB.js";const m=document.body.dataset.page==="index",T=document.querySelector("#main"),f=L(S,{id:"",title:""}),n=[u[0],u[1],u[2]];let l=0,r=new URLSearchParams(location.search).get("status")==="upcoming"?"upcoming":"now";E(m?"home":"movies");T.innerHTML=`
+import{q as L,c as E,u,a as v,i,n as $,p as S,l as x,b as w,v as k,w as y,k as F,x as M}from"./ui-BY0bqMPa.js";import{c as C}from"./trailers-D7nwF9sB.js";const m=document.body.dataset.page==="index",T=document.querySelector("#main"),f=L(S,{id:"",title:""}),n=[u[0],u[1],u[2]];let l=0,r=new URLSearchParams(location.search).get("status")==="upcoming"?"upcoming":"now";E(m?"home":"movies");T.innerHTML=`
   ${m?`<section class="hero" aria-roledescription="carousel" aria-label="Featured movies">
     <div class="hero-images">${n.map((e,s)=>`<img class="hero-image" data-poster="${v(e)}" src="${v(e,!0)}" alt="" ${s?'hidden loading="lazy"':'fetchpriority="high"'}>`).join("")}</div>
     <div class="hero-veil"></div>

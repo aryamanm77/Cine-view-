@@ -1,4 +1,4 @@
-import{e as F,h as T,j as S,c as C,a as g,i as s,k as M,l as E,n as f,o as r,p as u,d,b,q as j,r as A,m as U,t as I,s as V,f as H}from"./ui-DeKzEqad.js";import{c as N,w as x,t as D,e as O}from"./trailers-D7nwF9sB.js";const e=F(new URLSearchParams(location.search).get("film"))??T,o=N(e),v=o?.kind??(o?.file?"Teaser":"Trailer");let L=S()[0];C("movies");document.title=`${e.title} | CineView`;document.querySelector("#main").innerHTML=`
+import{e as F,h as T,j as S,c as C,a as g,i as s,k as M,l as E,n as f,o as r,p as u,d,b,q as j,r as A,m as U,t as I,s as V,f as H}from"./ui-BY0bqMPa.js";import{c as N,w as x,t as D,e as O}from"./trailers-D7nwF9sB.js";const e=F(new URLSearchParams(location.search).get("film"))??T,o=N(e),v=o?.kind??(o?.file?"Teaser":"Trailer");let L=S()[0];C("movies");document.title=`${e.title} | CineView`;document.querySelector("#main").innerHTML=`
   <section class="film-hero">
     <img class="film-backdrop" src="${g(e,!0)}" alt="">
     <div class="shell">

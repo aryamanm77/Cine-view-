@@ -39,7 +39,7 @@ await page.route(playerPath, (route) =>
 
 async function assertProjectedPixels() {
   const rendered = await page.locator('#viewport').screenshot({ timeout: 50000 });
-  const green = await page.evaluate(async (base64) => {
+  const { green, roomBrightness } = await page.evaluate(async (base64) => {
     const image = new Image();
     image.src = `data:image/png;base64,${base64}`;
     await image.decode();
@@ -49,13 +49,16 @@ async function assertProjectedPixels() {
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
     const { data } = context.getImageData(0, 0, image.width, image.height);
-    let count = 0;
+    let green = 0;
+    let roomBrightness = 0;
     for (let index = 0; index < data.length; index += 4) {
-      if (data[index] < 45 && data[index + 1] > 220 && data[index + 2] < 45) count++;
+      if (data[index] < 45 && data[index + 1] > 220 && data[index + 2] < 45) green++;
+      else roomBrightness += data[index] + data[index + 1] + data[index + 2];
     }
-    return count;
+    return { green, roomBrightness };
   }, rendered.toString('base64'));
   assert.ok(green > 2400, `The actual auditorium screen should show the embedded frame (${green} pixels)`);
+  return roomBrightness;
 }
 
 try {
@@ -115,7 +118,16 @@ try {
   await soundButton.click();
   await player.locator('body[data-audio-command="mute"]').waitFor();
   assert.equal(await soundButton.getAttribute('aria-pressed'), 'false');
-  await assertProjectedPixels();
+  const lightsOnBrightness = await assertProjectedPixels();
+  const lights = page.locator('#lights-toggle');
+  await page.getByRole('button', { name: 'Turn lights off' }).click();
+  assert.equal(await lights.innerText(), 'Turn lights on');
+  const lightsOffBrightness = await assertProjectedPixels();
+  assert.ok(lightsOffBrightness < lightsOnBrightness * 0.85, 'The rendered room should dim visibly');
+  assert.equal(await projection.getAttribute('data-continuity'), 'original');
+  await lights.click();
+  assert.equal(await lights.innerText(), 'Turn lights off');
+  assert.ok((await assertProjectedPixels()) > lightsOffBrightness * 1.1, 'Lighting should be restored');
   if (screenshots)
     await page.locator('#viewer').screenshot({ path: `${screenshots}/projection-fixture.png` });
   await button.click();
@@ -129,6 +141,14 @@ try {
   assert.equal(await button.getAttribute('aria-pressed'), 'false');
   assert.equal(await projection.count(), 0);
   await page.setViewportSize({ width: 320, height: 800 });
+  await lights.click();
+  const lightButtonBox = await lights.boundingBox();
+  assert.ok(lightButtonBox.height >= 44);
+  assert.ok(lightButtonBox.x >= 0 && lightButtonBox.x + lightButtonBox.width <= 320);
+  await page.locator('#return-view').click();
+  assert.ok(await lights.isHidden());
+  await page.locator('[data-preview]').first().click();
+  assert.equal(await lights.innerText(), 'Turn lights off');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(pageErrors, []);
   console.log(

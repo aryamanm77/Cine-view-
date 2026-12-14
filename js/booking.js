@@ -55,7 +55,7 @@ function mount() {
             <button id="zoom-out" aria-label="Zoom out">${icon('minus')}</button>
             <button id="reset-view" aria-label="Reset camera">${icon('rotate-ccw')}</button>
           </div>
-          <div id="look-hint" hidden>Drag to look around</div>
+          <button id="lights-toggle" type="button" hidden>${icon('moon')} Turn lights off</button>
           <div class="media-tools">
             ${clip ? `<button id="trailer-toggle" aria-label="Play trailer on screen" aria-pressed="false" hidden>${icon('play')} Trailer</button>` : ''}
             ${
@@ -316,12 +316,31 @@ function mount() {
     }
   }
 
+  const lightsToggle = $('lights-toggle');
+  let lightsOff = false;
+
+  function updateLightsToggle() {
+    lightsToggle.hidden = mode !== 'seat' || !engine || unsupported;
+    lightsToggle.innerHTML = lightsOff ? `${icon('sun')} Turn lights on` : `${icon('moon')} Turn lights off`;
+    lightsToggle.classList.toggle('lights-off', lightsOff);
+  }
+
+  lightsToggle.addEventListener('click', () => {
+    if (mode !== 'seat' || !engine || unsupported) return;
+    lightsOff = !lightsOff;
+    engine.setLightsOff(lightsOff);
+    updateLightsToggle();
+    icons();
+    announce(lightsOff ? 'Auditorium lights are off.' : 'Auditorium lights are on.');
+  });
+
   function view(next) {
     if (unsupported) return;
     mode = next;
     candidate = null;
     viewer.querySelector('.view-options').hidden = next === 'seat';
-    $('look-hint').hidden = next !== 'seat';
+    if (next !== 'seat') lightsOff = false;
+    updateLightsToggle();
     $('canvas-loading').hidden = Boolean(engine);
     $('seat-camera').hidden = next !== 'seat';
     $('controls-overlay').hidden = next === 'seat' || !engine;
@@ -376,6 +395,8 @@ function mount() {
     unsupported = true;
     mode = 'overview';
     engine?.pause();
+    lightsOff = false;
+    updateLightsToggle();
     viewer.classList.add('is-unsupported');
     $('canvas-holder').hidden = true;
     $('canvas-loading').hidden = false;
