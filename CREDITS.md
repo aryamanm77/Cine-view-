@@ -1,0 +1,29 @@
+# CineView asset credits
+
+| Asset | Origin and permissions |
+| --- | --- |
+| Cinema chair geometry and two GLB files | Original geometry made for CineView. The source generator is in `scripts/generate-seat.mjs`. |
+| Auditorium, exit sign texture, contact and light decals, and favicon | Original geometry and graphics made for CineView. |
+| Upholstery maps | [Fabric 032](https://ambientcg.com/view?id=Fabric032) by ambientCG, released under CC0. The albedo, OpenGL normal and roughness maps were downsampled and converted to WebP. |
+| Carpet maps | [Carpet 012](https://ambientcg.com/view?id=Carpet012) by ambientCG, released under CC0. The albedo was desaturated and adjusted. The included albedo, OpenGL normal, roughness and AO maps were downsampled and converted to WebP. |
+| Original demo film artwork | Original fictional artwork made for CineView using OpenAI image generation. The original demo routes remain accessible through saved links. |
+| Teaser | Original silent edit made from the supplied CineView artwork. |
+| DM Sans, Cinzel and Oswald | [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel),  [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) and [Oswald](https://github.com/google/fonts/tree/main/ofl/oswald) via Google Fonts under the SIL Open Font License 1.1. License texts are included in `assets/fonts/`. |
+| UI icons | [Lucide](https://lucide.dev/license), ISC with accompanying MIT notices for inherited Feather icons. |
+| Runtime packages | [Three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) and [node-qrcode](https://github.com/soldair/node-qrcode/blob/master/license), MIT. |
+| Build tools | [Vite](https://github.com/vitejs/vite/blob/main/LICENSE), MIT. |
+
+The [supplied reference clip](https://lnkd.in/p/gRRXAFTR) was consulted for the interaction pattern. It shows an overview, seat or section selection, a camera flight, and a seated stadium view with purchase context. CineView builds its own cinema and uses the same general interaction. The LinkedIn clip and its artwork are excluded from the project.
+
+
+## Indian film catalogue
+
+The movie cards load publisher-hosted posters from Bollywood Hungama, with a second size available if the first image fails. The current catalogue links to promotional artwork published by [DNEG](https://www.dneg.com/our-work/ramayana), [Bollywood Hungama](https://www.bollywoodhungama.com/movies/) and [BookMyShow](https://in.bookmyshow.com/movies/ramayana/ET00451914). The Ramayana hero uses DNEG’s unlettered promotional banner. Film artwork and trailers are served by their publishers and are not included as media files in the source archive.
+
+Official preview links and catalogue artwork URLs for each film are in `js/india-films.js`. Ramayana’s Hindi trailer is published by World Of Ramayana and linked by DNEG. The King clip is its released date announcement.
+
+## Public release and cinema directories
+
+- [Bollywood Hungama](https://www.bollywoodhungama.com/movies/) supplies the current and upcoming editorial selections, release dates and links to publisher-hosted posters. [Moviebuff](https://www.moviebuff.com/) lists trailers for the added catalogue titles. Each title in `js/popular-films.json` includes the corresponding source and video ID.
+- The directory in `js/cinemas.json` uses venue names and city information from the [Moviebuff theatre directory](https://www.moviebuff.com/directory/theatres), supplemented by a curated set of Indian cinemas. [PVR INOX](https://www.inoxmovies.com/sitemap.xml) provides city and film session links. These listings are a snapshot and may change. CineView does not sell tickets for those operators.
+- [BigDataCloud](https://www.bigdatacloud.com/free-api/free-reverse-geocode-to-city-api) provides browser-based city lookup. Google Search and Maps open externally for additional cinema locations and showtime searches.

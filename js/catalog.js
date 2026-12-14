@@ -1,0 +1,194 @@
+import { listings, refreshReleases } from './releases.js';
+import { cityName, listingsFor } from './city.js';
+import { catalogue, displayTitle, filmMetadata, films, languagesFor } from './data.js';
+import { clipFor } from './trailers.js';
+import { cover, chrome, icon, icons } from './ui.js';
+
+const home = document.body.dataset.page === 'index';
+const main = document.querySelector('#main');
+const cityDirectory = listingsFor(cityName, { id: '', title: '' });
+const featured = [films[0], films[1], films[2]];
+let slide = 0;
+let status = new URLSearchParams(location.search).get('status') === 'upcoming' ? 'upcoming' : 'now';
+
+chrome(home ? 'home' : 'movies');
+main.innerHTML = `
+  ${
+    home
+      ? `<section class="hero" aria-roledescription="carousel" aria-label="Featured movies">
+    <div class="hero-images">${featured.map((film, i) => `<img class="hero-image" data-poster="${cover(film)}" src="${cover(film, true)}" alt="" ${i ? 'hidden loading="lazy"' : 'fetchpriority="high"'}>`).join('')}</div>
+    <div class="hero-veil"></div>
+    <div class="shell hero-inner">
+      <div id="hero-copy" class="hero-copy" aria-live="polite"></div>
+      <div class="hero-controls">
+        <div class="hero-dots" aria-label="Featured slides">${featured.map((film, i) => `<button class="hero-dot" data-slide="${i}" aria-label="${film.title}"></button>`).join('')}</div>
+        <div class="hero-arrows"><button data-direction="-1" aria-label="Previous featured movie">${icon('chevron-left')}</button><button data-direction="1" aria-label="Next featured movie">${icon('chevron-right')}</button></div>
+      </div>
+    </div>
+  </section>`
+      : ''
+  }
+  <section class="shell lineup" id="lineup">
+    ${home ? '' : '<h1 class="display">Movies</h1>'}
+    <div class="section-heading">
+      <div class="lineup-tabs">
+        <button data-status="now">Top 30</button><button data-status="theatres">In theatres</button><button data-status="upcoming">Coming soon</button>
+        <span id="film-count" class="sr-only" role="status"></span>
+      </div>
+      <button class="filters-toggle icon-button" aria-label="Search and filter movies" aria-expanded="false" aria-controls="filters">${icon('sliders-horizontal')}</button>
+      <div id="filters" class="lineup-filters" aria-label="Film filters">
+        <label class="search-control">${icon('search')}<input type="search" id="query" placeholder="Search movies" aria-label="Search movies"></label>
+        <label class="select-control"><select id="genre" aria-label="Genre"><option value="">Genres</option>${[
+          ...new Set([...films.flatMap((film) => [film.genre, film.secondary]), 'New release']),
+        ]
+          .sort()
+          .map((genre) => `<option>${genre}</option>`)
+          .join('')}</select>${icon('chevron-down')}</label>
+        <label class="select-control"><select id="language" aria-label="Language"><option value="">Languages</option>${[
+          ...new Set(films.flatMap(languagesFor)),
+        ]
+          .sort()
+          .map((lang) => `<option>${lang}</option>`)
+          .join('')}</select>${icon('chevron-down')}</label>
+      </div>
+    </div>
+    <div id="release-source" class="source-note" hidden><span></span><a target="_blank" rel="noopener noreferrer" href="${cityDirectory.inox || cityDirectory.search()}">Local showtimes ${icon('arrow-up-right')}</a></div>
+    <div class="poster-grid" id="posters"></div>
+  </section>
+  <section class="experience"><div class="shell experience-inner">
+    <span class="experience-icon">${icon('armchair')}</span>
+    <div><p class="eyebrow"><span></span> 3D CINEMA</p><h2 class="display">Preview your seat</h2><p>Look around the auditorium and play the trailer from your chosen seat.</p></div>
+    <a class="button button-primary" href="./booking.html">${icon('box')} Explore in 3D ${icon('arrow-up-right')}</a>
+  </div></section>`;
+
+const filtersToggle = document.querySelector('.filters-toggle');
+filtersToggle.addEventListener('click', () => {
+  filtersToggle.setAttribute('aria-expanded', filtersToggle.getAttribute('aria-expanded') !== 'true');
+});
+
+function renderSlide() {
+  const film = featured[slide];
+  const clip = clipFor(film);
+  document.querySelectorAll('.hero-image').forEach((img, i) => (img.hidden = i !== slide));
+  document.querySelectorAll('.hero-dot').forEach((dot, i) => dot.setAttribute('aria-pressed', i === slide));
+  document.querySelector('.hero').dataset.film = film.id;
+  document.querySelector('#hero-copy').innerHTML = `
+    <p class="hero-label"><span></span> Featured film</p>
+    <h1>${film.title}${film.subtitle ? ` <small>${film.subtitle}</small>` : ''}</h1>
+    <p class="hero-meta"><span class="rating">${film.format}</span>${filmMetadata(film)
+      .map((item) => `<span>${item.replace(' / ', ', ')}</span>`)
+      .join('<b></b>')}</p>
+    <div class="hero-actions"><a class="button button-primary" href="./movie-details.html?film=${film.id}#showtimes">${icon('ticket')} Book tickets</a>
+    <a class="button button-ghost" href="./movie-details.html?film=${film.id}${clip ? '#trailer' : ''}">${icon(clip ? 'play' : 'arrow-up-right')} ${clip ? 'Watch trailer' : 'Film details'}</a></div>`;
+  icons();
+}
+
+function renderFilms() {
+  const search = document.querySelector('#query').value.trim().toLowerCase();
+  const genre = document.querySelector('#genre').value;
+  const language = document.querySelector('#language').value;
+  filtersToggle.classList.toggle('filtered', Boolean(search || genre || language));
+  const pool = catalogue()[status];
+  const source = document.querySelector('#release-source');
+  source.hidden = status === 'now';
+  if (!source.hidden) {
+    const stamp = listings.updated
+      ? new Intl.DateTimeFormat('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          hour: 'numeric',
+          minute: 'numeric',
+        }).format(listings.updated)
+      : '';
+    const note = stamp
+      ? 'Bollywood Hungama · Checked ' + stamp
+      : 'Saved selection · Check current availability';
+    source.querySelector('span').textContent =
+      note + (status === 'theatres' ? ' · National selection. Check times in ' + cityName + '.' : '');
+    source.querySelector('a').hidden = status !== 'theatres';
+  }
+  const matching = pool.filter(
+    (film) =>
+      displayTitle(film).toLowerCase().includes(search) &&
+      (!genre || [film.genre, film.secondary].includes(genre)) &&
+      (!language || languagesFor(film).includes(language)),
+  );
+  document
+    .querySelectorAll('[data-status]')
+    .forEach((button) => button.setAttribute('aria-pressed', button.dataset.status === status));
+  document.querySelector('#film-count').textContent =
+    `${matching.length} ${matching.length === 1 ? 'film' : 'films'}`;
+  document.querySelector('#posters').innerHTML = matching.length
+    ? matching
+        .map(
+          (film) => `
+    <article class="poster-card">
+      <a class="poster-image" href="./movie-details.html?film=${film.id}" aria-label="View ${film.title}">
+        <img src="${cover(film)}" alt="" decoding="async" loading="lazy" width="445" height="665">
+        <span class="format-chip">${status === 'upcoming' ? film.release : film.format}</span>
+
+      </a>
+      <div class="poster-copy"><div><h3><a href="./movie-details.html?film=${film.id}">${film.title}</a></h3><p>${[film.genre, film.language, film.year].filter(Boolean).join(' · ')}</p></div>
+      <a class="poster-action" href="./movie-details.html?film=${film.id}${status !== 'upcoming' ? '#showtimes' : ''}" aria-label="${status !== 'upcoming' ? 'Find showtimes for' : 'View details for'} ${film.title}">${icon('arrow-up-right')}</a></div>
+    </article>`,
+        )
+        .join('')
+    : '<div class="empty-state"><h3>No films match those filters.</h3><p>Try a different title, genre or language.</p><button class="button button-outline" id="clear-filters">Reset filters</button></div>';
+  document.querySelector('#clear-filters')?.addEventListener('click', () => {
+    for (const id of ['query', 'genre', 'language']) document.getElementById(id).value = '';
+    renderFilms();
+    document.querySelector('#query').focus();
+  });
+  icons();
+}
+
+if (home) {
+  document.querySelector('.hero-controls').addEventListener('click', (event) => {
+    const btn = event.target.closest('button');
+    if (!btn) return;
+    slide =
+      btn.dataset.slide !== undefined
+        ? Number(btn.dataset.slide)
+        : (slide + Number(btn.dataset.direction) + featured.length) % featured.length;
+    renderSlide();
+  });
+  let start;
+  const hero = document.querySelector('.hero');
+  hero.addEventListener(
+    'touchstart',
+    (event) => {
+      start = event.touches.length === 1 ? event.touches[0] : null;
+    },
+    { passive: true },
+  );
+  hero.addEventListener(
+    'touchend',
+    (event) => {
+      if (!start) return;
+      const dx = event.changedTouches[0].clientX - start.clientX;
+      const dy = event.changedTouches[0].clientY - start.clientY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > 2 * Math.abs(dy)) {
+        slide = (slide + (dx < 0 ? 1 : -1) + featured.length) % featured.length;
+        renderSlide();
+      }
+      start = null;
+    },
+    { passive: true },
+  );
+  renderSlide();
+}
+document.querySelector('.lineup-tabs').addEventListener('click', (event) => {
+  if (!event.target.dataset.status) return;
+  status = event.target.dataset.status;
+  renderFilms();
+});
+document.querySelector('#query').addEventListener('input', renderFilms);
+for (const id of ['genre', 'language']) document.getElementById(id).addEventListener('change', renderFilms);
+renderFilms();
+
+function syncCatalogue() {
+  if (!document.hidden) refreshReleases(renderFilms);
+}
+syncCatalogue();
+document.addEventListener('visibilitychange', syncCatalogue);
+setInterval(syncCatalogue, 60 * 60 * 1000);

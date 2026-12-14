@@ -1,0 +1,538 @@
+import '../css/booking.css';
+import { dateLabel, formatTime, getShow, money, showParams, tiers } from './data.js';
+import { getDraft, inventory, setDraft, showKey } from './booking-store.js';
+import { clipFor, watchUrl } from './trailers.js';
+import { seatById, seatRows, seats } from './seats.js';
+import { cover, chrome, icon, icons } from './ui.js';
+
+const show = getShow();
+const detailsUrl = `./movie-details.html?film=${show.film.id}#showtimes`;
+chrome('3d');
+const main = document.querySelector('#main');
+if (show.film.status !== 'now') {
+  location.replace(detailsUrl);
+} else {
+  mount();
+}
+
+function mount() {
+  const clip = clipFor(show.film);
+
+  document.title = `Choose seats for ${show.film.title} | CineView`;
+  main.innerHTML = `
+  <div class="shell booking-shell" id="viewer">
+    <header class="booking-top">
+      <a href="${detailsUrl}" aria-label="Back to showtimes" title="Showtimes">${icon('arrow-left')}</a>
+      <div><h1><span>Choose seats · </span>${show.film.title}</h1><p>${dateLabel(show.date)} · ${formatTime(show.time)} <span>· ${show.theatre.name} · ${show.theatre.room}</span></p></div>
+      <button id="find-seat">${icon('armchair')} Find seat</button>
+    </header>
+    <div class="booking-layout">
+      <section class="viewer" aria-label="Seat selection">
+        <div class="viewer-toolbar">
+          <div class="view-options" role="group" aria-label="Auditorium view">
+            <button data-mode="overview" aria-pressed="true">${icon('box')} 3D View</button>
+            <button data-mode="overhead" aria-pressed="false">${icon('eye')} Overhead</button>
+          </div>
+          <div class="seat-camera-bar" id="seat-camera" hidden>
+            <button id="return-view">${icon('arrow-left')} Auditorium</button>
+            <div id="preview-seat"></div>
+          </div>
+          <div class="viewer-tools">
+            <details class="graphics-picker"><summary aria-label="Graphics options">${icon('sliders-horizontal')}</summary>
+              <div class="tool-panel"><label for="quality">Graphics quality</label><select id="quality"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select><button id="measure">Measure frame rate</button><output id="metrics" aria-live="polite"></output></div>
+            </details>
+            <button id="fullscreen" aria-label="Enter fullscreen">${icon('maximize')}</button>
+          </div>
+        </div>
+        <div class="viewport" id="viewport">
+          <div id="canvas-holder" class="canvas-holder"></div>
+          <div class="canvas-loading" id="canvas-loading"><span id="loading-spinner" aria-hidden="true"></span><p id="progress" role="status">Loading auditorium…</p><button id="choose-seat-number" type="button">Choose by seat number</button><div id="fallback-fields"></div></div>
+          <div id="hover-seat" class="seat-tooltip" aria-hidden="true" hidden></div>
+        </div>
+        <div class="viewer-actions">
+          <div id="controls-overlay" hidden>
+            <button id="zoom-in" aria-label="Zoom in">${icon('plus')}</button>
+            <button id="zoom-out" aria-label="Zoom out">${icon('minus')}</button>
+            <button id="reset-view" aria-label="Reset camera">${icon('rotate-ccw')}</button>
+          </div>
+          <div id="look-hint" hidden>Drag to look around</div>
+          <div class="media-tools">
+            ${clip ? `<button id="trailer-toggle" aria-label="Play trailer on screen" aria-pressed="false" hidden>${icon('play')} Trailer</button>` : ''}
+            ${
+              clip?.youtube
+                ? `<button id="trailer-sound" type="button" aria-label="Trailer sound" aria-pressed="false" disabled hidden>${icon('volume-x')}</button>
+              <div id="trailer-availability" hidden><a href="${watchUrl(clip)}" target="_blank" rel="noopener">Official trailer ${icon('arrow-up-right')}</a></div>`
+                : ''
+            }
+            <details class="viewer-help"><summary aria-label="Seat selection help">${icon('circle-help')}</summary>
+              <div class="tool-panel">
+                <strong>Choose seats</strong><p>Tap a chair to check its number, then use the arrows to adjust and tap Add. Use Find seat for a specific row and number.</p>
+                <p>Tap Preview beside a selected seat to see the screen from that chair. Use × to remove the seat.</p>
+                <div class="seat-legend"><span>Available</span><span>Selected</span><span>Reserved</span><span>Booked</span></div>
+                <p>Drag to rotate. Pinch or scroll to zoom. Pan with two fingers or right-drag. Use arrow keys to rotate, Shift + arrows to pan, + / − to zoom and Home to reset.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+      <aside class="booking-summary" aria-label="Booking summary">
+        <div class="summary-film"><img src="${cover(show.film)}" alt=""><div><h2>${show.film.title}</h2><p>${show.film.format} · ${show.film.language}</p><p>${show.theatre.name} · ${show.theatre.room}</p></div></div>
+        <div id="section-legend">${Object.entries(tiers)
+          .map(
+            ([name, tier]) =>
+              `<button data-tier="${name}" style="--tier:${tier.color}" aria-label="Choose ${name} seat, rows ${tier.rows}, ${money(tier.price)}">${icon('armchair')}<span>${name}<small>${tier.rows} · ${money(tier.price)}</small></span></button>`,
+          )
+          .join('')}</div>
+        <div id="inspect" hidden>
+          <button id="prev-seat" aria-label="Previous seat">${icon('chevron-left')}</button>
+          <div id="inspection" aria-live="polite"></div>
+          <button id="next-seat" aria-label="Next seat">${icon('chevron-right')}</button>
+          <button id="accept-seat"></button>
+          <button id="dismiss-seat" aria-label="Cancel seat inspection">${icon('x')}</button>
+        </div>
+        <div class="booking-cart" id="booking-cart">
+          <h3>Your seats <span id="seat-count">0</span></h3>
+          <div id="picked-seats"></div>
+          <div class="summary-total"><div><span id="cart-caption">Total</span><strong id="total">${money(0)}</strong></div>
+          <button class="button button-primary" id="confirm" disabled>Confirm booking ${icon('arrow-right')}</button></div>
+        </div>
+      </aside>
+    </div>
+    <dialog id="seat-number-picker" aria-labelledby="finder-title">
+      <div class="picker-head"><h2 id="finder-title">Find a seat</h2><button id="close-picker" aria-label="Close seat finder">${icon('x')}</button></div>
+      <div id="picker-body">
+        <form id="seat-number-form">
+          <div class="seat-number-fields">
+            <label>Row<select id="seat-row">
+              <option value="">All rows</option>
+              ${Object.entries(tiers)
+                .map(([name, tier]) => {
+                  const rows = seatRows.filter(([first]) => first.tier === name);
+                  return `<optgroup label="${name} · ${money(tier.price)}">${rows.map(([first]) => `<option value="${first.letter}">Row ${first.letter}</option>`).join('')}</optgroup>`;
+                })
+                .join('')}
+            </select></label>
+            <label>Seat number<select id="seat-number" required></select></label>
+            <button id="add-seat" type="submit" disabled>Add seat</button>
+          </div>
+          <div id="row-shortcuts"></div>
+          <p id="finder-status" role="status"></p>
+        </form>
+      </div>
+      <button class="button button-primary" id="done-picker">Done</button>
+    </dialog>
+    <p id="seat-notice" class="booking-notice" role="status"></p>
+  </div>
+`;
+
+  const $ = (id) => document.getElementById(id);
+  const viewer = $('viewer'),
+    viewport = $('viewport'),
+    notice = $('seat-notice'),
+    help = $('viewer').querySelector('.viewer-help');
+  let status = inventory(show);
+  const draft = getDraft();
+  const chosen = new Set(
+    draft?.key === showKey(show) ? draft.seats.filter((id) => status.get(id) === 'available') : [],
+  );
+  let last = [...chosen].at(-1) ?? null;
+  let viewing = null;
+  let previewReturn = 'overview';
+  let engine = null,
+    mode = 'overview',
+    unsupported = false;
+  let candidate = null;
+  const picker = $('seat-number-picker');
+  const seatNumber = $('seat-number');
+  const seatRow = $('seat-row');
+  function updateSeatOptions() {
+    const current = seatNumber.value;
+    const options = Object.entries(tiers)
+      .map(([name, tier]) => {
+        const matching = seats.filter(
+          (seat) => seat.tier === name && (!seatRow.value || seat.letter === seatRow.value),
+        );
+        if (!matching.length) return '';
+        const items = matching
+          .map(({ id }) => {
+            const state = chosen.has(id) ? 'selected' : status.get(id);
+            const label = state === 'available' ? id : `${id} · ${state}`;
+            return `<option value="${id}" ${state === 'available' ? '' : 'disabled'}>${label}</option>`;
+          })
+          .join('');
+        return `<optgroup label="${name} · Rows ${tier.rows} · ${money(tier.price)}">${items}</optgroup>`;
+      })
+      .join('');
+    seatNumber.innerHTML = `<option value="">Select seat</option>${options}`;
+    if (current && [...seatNumber.options].some((option) => option.value === current && !option.disabled))
+      seatNumber.value = current;
+    const row = seatRows.find(([first]) => first.letter === seatRow.value);
+    $('row-shortcuts').innerHTML = row
+      ? `<p>${row[0].tier} · ${money(row[0].price)} each</p><div>${row
+          .map(({ id }) => {
+            const state = chosen.has(id) ? 'selected' : status.get(id);
+            return `<button type="button" data-quick="${id}" aria-label="${id}, ${state}" title="${id} · ${state}" class="${state}" ${state === 'available' ? '' : 'disabled'}>${id}</button>`;
+          })
+          .join('')}</div>`
+      : '';
+    $('finder-status').textContent = chosen.size
+      ? `Selected · ${[...chosen].join(', ')}`
+      : 'Choose a row to see individual seat numbers.';
+    updateAddButton();
+  }
+  seatRow.addEventListener('change', updateSeatOptions);
+  function updateAddButton() {
+    $('add-seat').disabled = !seatNumber.value || seatNumber.selectedOptions[0]?.disabled;
+  }
+  function openSeatNumber(tier) {
+    if (mode === 'seat') view(previewReturn);
+    inspect(null);
+    seatRow.value = tier ? seats.find((seat) => seat.tier === tier).letter : '';
+    seatNumber.value = '';
+    updateSeatOptions();
+    if (!unsupported) picker.showModal();
+    seatRow.focus();
+  }
+  for (const id of ['find-seat', 'choose-seat-number']) $(id).onclick = () => openSeatNumber();
+  for (const button of document.querySelectorAll('[data-tier]'))
+    button.onclick = () => openSeatNumber(button.dataset.tier);
+  for (const id of ['done-picker', 'close-picker']) $(id).onclick = () => picker.close();
+  $('row-shortcuts').onclick = (event) => {
+    const id = event.target.closest('[data-quick]')?.dataset.quick;
+    if (id) select(seatById.get(id));
+  };
+  seatNumber.addEventListener('change', updateAddButton);
+  $('seat-number-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const seat = seatById.get(seatNumber.value);
+    if (!seat || $('add-seat').disabled) return;
+    seatNumber.value = '';
+    select(seat);
+
+    seatNumber.focus({ preventScroll: true });
+  });
+
+  const trailerButton = $('trailer-toggle');
+  const soundButton = $('trailer-sound');
+  function reportTrailer({ allowed, state, muted }) {
+    if (!trailerButton) return;
+    const label = allowed
+      ? 'Stop trailer on screen'
+      : state === 'unavailable'
+        ? 'Retry trailer on screen'
+        : 'Play trailer on screen';
+    trailerButton.setAttribute('aria-pressed', allowed);
+    trailerButton.setAttribute('aria-label', label);
+    trailerButton.title = label;
+    trailerButton.dataset.state = state;
+    trailerButton.innerHTML =
+      icon(allowed ? 'pause' : 'play') + (state === 'unavailable' ? 'Retry' : 'Trailer');
+    if (soundButton) {
+      soundButton.disabled = state !== 'playing';
+      soundButton.hidden = state === 'unavailable' || mode === 'overhead' || unsupported;
+      soundButton.setAttribute('aria-pressed', !muted);
+      soundButton.title = muted ? 'Turn trailer sound on' : 'Mute trailer';
+      soundButton.innerHTML = icon(muted ? 'volume-x' : 'volume-2');
+    }
+    const availability = $('trailer-availability');
+    if (availability) availability.hidden = state !== 'unavailable' || mode === 'overhead' || unsupported;
+    icons();
+  }
+  trailerButton?.addEventListener('click', () => engine?.toggleTrailer());
+  soundButton?.addEventListener('click', () => engine?.toggleTrailerSound());
+
+  function inspect(seat) {
+    candidate = seat;
+    viewer.classList.toggle('inspecting', !!seat);
+    $('hover-seat').hidden = true;
+    $('inspect').hidden = !seat;
+    $('section-legend').hidden = !!seat || mode === 'seat';
+    engine?.updateIndicators(status, chosen, null, seat?.id);
+    if (!seat) return;
+    const state = chosen.has(seat.id) ? 'selected' : status.get(seat.id);
+    $('inspection').innerHTML =
+      `<strong>${seat.id}</strong><small>${seat.tier} · ${money(seat.price)}</small>`;
+    $('inspection').style.setProperty('--tier', tiers[seat.tier].color);
+    $('prev-seat').disabled = !seat.col;
+    $('next-seat').disabled = seat.col === seatRows[seat.row].length - 1;
+    const action = $('accept-seat');
+    action.textContent =
+      state === 'selected' ? `Preview ${seat.id}` : state === 'available' ? `Add ${seat.id}` : state;
+    action.disabled = state !== 'available' && state !== 'selected';
+  }
+  $('prev-seat').onclick = () => inspect(seatRows[candidate.row][candidate.col - 1]);
+  $('next-seat').onclick = () => inspect(seatRows[candidate.row][candidate.col + 1]);
+  $('dismiss-seat').onclick = () => inspect(null);
+  $('accept-seat').onclick = () => {
+    if (!candidate) return;
+    if (chosen.has(candidate.id)) preview(candidate);
+    else select(candidate);
+  };
+  function update() {
+    inspect(candidate);
+    const hideTrailerControls = !engine || unsupported || mode === 'overhead';
+    if (trailerButton) trailerButton.hidden = hideTrailerControls;
+    if (soundButton)
+      soundButton.hidden = hideTrailerControls || trailerButton.dataset.state === 'unavailable';
+    if ($('trailer-availability'))
+      $('trailer-availability').hidden = hideTrailerControls || trailerButton.dataset.state !== 'unavailable';
+    const total = money([...chosen].reduce((sum, id) => sum + seatById.get(id).price, 0));
+    $('seat-count').textContent = chosen.size;
+    $('cart-caption').textContent = chosen.size
+      ? `${chosen.size} ${chosen.size === 1 ? 'seat' : 'seats'}`
+      : 'Total';
+    $('booking-cart').classList.toggle('has-seats', chosen.size > 0);
+    $('total').textContent = total;
+    $('confirm').disabled = !chosen.size;
+    const pickedSeats = $('picked-seats');
+    const scrollLeft = pickedSeats.scrollLeft;
+    pickedSeats.innerHTML = chosen.size
+      ? [...chosen]
+          .map((id) => {
+            const seat = seatById.get(id);
+            const label =
+              engine && !unsupported
+                ? `<button data-preview="${id}" aria-label="Preview seat ${id}" aria-pressed="${mode === 'seat' && viewing === id}"><span>Preview</span><strong>${id}</strong></button>`
+                : `<strong class="seat-chip-id">${id}</strong>`;
+            return `<div class="seat-chip" title="${seat.tier} · ${money(seat.price)}">${label}<button data-remove="${id}" aria-label="Remove seat ${id}">${icon('x')}</button></div>`;
+          })
+          .join('')
+      : '<p>Tap a chair or use Find seat to choose a number.</p>';
+    pickedSeats.scrollLeft = scrollLeft;
+    updateSeatOptions();
+    icons();
+  }
+  function announce(message) {
+    notice.textContent = message;
+    notice.classList.toggle('error', /unavailable|no longer/.test(message));
+  }
+  function persist() {
+    try {
+      setDraft({ key: showKey(show), seats: [...chosen] });
+      return true;
+    } catch {
+      announce('Booking storage is unavailable. Allow site storage to continue.');
+      return false;
+    }
+  }
+
+  function view(next) {
+    if (unsupported) return;
+    mode = next;
+    candidate = null;
+    viewer.querySelector('.view-options').hidden = next === 'seat';
+    $('look-hint').hidden = next !== 'seat';
+    $('canvas-loading').hidden = Boolean(engine);
+    $('seat-camera').hidden = next !== 'seat';
+    $('controls-overlay').hidden = next === 'seat' || !engine;
+    $('hover-seat').hidden = true;
+    viewer
+      .querySelectorAll('[data-mode]')
+      .forEach((button) => button.setAttribute('aria-pressed', button.dataset.mode === next));
+    if (next !== 'seat') engine?.show(next);
+    update();
+  }
+  function preview(seat) {
+    if (!engine || unsupported) return;
+    if (mode !== 'seat') previewReturn = mode;
+    viewing = seat.id;
+    view('seat');
+    $('preview-seat').innerHTML =
+      `<strong>Seat ${seat.id}</strong><span>${seat.tier} · ${money(seat.price)}</span>`;
+    icons();
+    engine.preview(seat);
+    announce(`Previewing the screen from seat ${seat.id}.`);
+
+    engine.canvas.focus({ preventScroll: true });
+  }
+  function select(seat) {
+    const state = status.get(seat.id);
+    if (state !== 'available') {
+      announce(`Seat ${seat.id} is ${state}. Choose an available seat.`);
+      return;
+    }
+    if (chosen.has(seat.id)) return;
+    candidate = null;
+    chosen.add(seat.id);
+    last = seat.id;
+    if (persist()) announce(`Seat ${seat.id} selected. ${seat.tier}, ${money(seat.price)}.`);
+    update();
+    // Reveal the latest chip without moving the camera or scrolling the page.
+    const chips = $('picked-seats');
+    chips.scrollLeft = chips.scrollWidth;
+    chips.scrollTop = chips.scrollHeight;
+  }
+
+  function remove(id) {
+    chosen.delete(id);
+    if (last === id) last = [...chosen].at(-1) ?? null;
+    if (mode === 'seat' && !last) view(previewReturn);
+    else if (mode === 'seat' && last && id === viewing) preview(seatById.get(last));
+    if (persist()) announce(`Seat ${id} removed.`);
+    update();
+  }
+
+  function fallback(message) {
+    unsupported = true;
+    mode = 'overview';
+    engine?.pause();
+    viewer.classList.add('is-unsupported');
+    $('canvas-holder').hidden = true;
+    $('canvas-loading').hidden = false;
+    $('loading-spinner').hidden = true;
+    $('progress').textContent = message;
+    for (const id of ['seat-camera', 'controls-overlay', 'hover-seat']) $(id).hidden = true;
+    if (document.fullscreenElement === viewer) document.exitFullscreen().catch(() => {});
+    if (viewer.classList.contains('is-expanded')) collapseViewer();
+    candidate = null;
+    picker.close();
+    $('fallback-fields').append($('seat-number-form'));
+    update();
+  }
+
+  for (const button of viewer.querySelectorAll('[data-mode]'))
+    button.addEventListener('click', () => view(button.dataset.mode));
+  $('return-view').addEventListener('click', () => {
+    view(previewReturn);
+    engine?.canvas.focus({ preventScroll: true });
+  });
+  $('zoom-in').addEventListener('click', () => engine?.controller.zoom(0.83));
+  $('zoom-out').addEventListener('click', () => engine?.controller.zoom(1.19));
+  $('reset-view').addEventListener('click', () => engine?.reset());
+  $('quality').addEventListener('change', (event) => engine?.applyQuality(event.target.value));
+  $('measure').addEventListener('click', async () => {
+    if (!engine || unsupported) return;
+    $('measure').disabled = true;
+    $('metrics').textContent = 'Measuring…';
+    const result = await engine.measure();
+    if (result)
+      $('metrics').textContent = `${result.fps} FPS · ${result.quality} · ${result.width} × ${result.height}`;
+    else $('metrics').textContent = 'Measurement interrupted.';
+    $('measure').disabled = unsupported;
+  });
+  $('picked-seats').addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.preview) {
+      preview(seatById.get(button.dataset.preview));
+      return;
+    }
+    remove(button.dataset.remove);
+    if (event.detail === 0)
+      (
+        $('picked-seats').querySelector('[data-remove]') || (unsupported ? seatNumber : engine?.canvas)
+      )?.focus();
+  });
+  document.addEventListener('click', (event) => {
+    for (const panel of viewer.querySelectorAll('details[open]'))
+      if (!panel.contains(event.target)) panel.open = false;
+  });
+
+  function fullscreenUI() {
+    const full = Boolean(document.fullscreenElement) || viewer.classList.contains('is-expanded');
+    $('fullscreen').setAttribute('aria-label', full ? 'Exit fullscreen' : 'Enter fullscreen');
+    $('fullscreen').innerHTML = icon(full ? 'minimize' : 'maximize');
+    icons();
+  }
+  function collapseViewer() {
+    viewer.classList.remove('is-expanded');
+    document.body.classList.remove('theatre-expanded');
+    fullscreenUI();
+  }
+  $('fullscreen').addEventListener('click', async () => {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (viewer.classList.contains('is-expanded')) {
+      collapseViewer();
+      return;
+    }
+    if (viewer.requestFullscreen) {
+      try {
+        await viewer.requestFullscreen();
+        return;
+      } catch {
+        /* Use an in-page fullscreen viewer. */
+      }
+    }
+    viewer.classList.add('is-expanded');
+    document.body.classList.add('theatre-expanded');
+    fullscreenUI();
+  });
+  document.addEventListener('fullscreenchange', fullscreenUI);
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || picker.open) return;
+    const panel = viewer.querySelector('details[open]');
+    if (panel) panel.open = false;
+    else if (candidate) inspect(null);
+    else if (viewer.classList.contains('is-expanded')) collapseViewer();
+    else if (event.key === 'Escape' && mode === 'seat' && !document.fullscreenElement) view(previewReturn);
+  });
+  $('confirm').addEventListener('click', () => {
+    if (!chosen.size || !persist()) return;
+    location.href = `./checkout.html?${showParams(show)}`;
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key !== null && event.key !== 'cineview.bookings.v1') return;
+    status = inventory(show);
+    const removed = [...chosen].filter((id) => status.get(id) !== 'available');
+    if (removed.length) {
+      for (const id of removed) chosen.delete(id);
+      last = [...chosen].at(-1) ?? null;
+      persist();
+      if (mode === 'seat') view(previewReturn);
+      announce(`Seats ${removed.join(', ')} are no longer available.`);
+    }
+    update();
+  });
+
+  view('overview');
+  import('./renderer.js')
+    .then(({ createTheatre }) =>
+      createTheatre({
+        holder: $('canvas-holder'),
+        film: show.film,
+        onProgress(loaded, total) {
+          $('progress').textContent = `Loading auditorium… ${Math.round((loaded / total) * 100)}%`;
+        },
+        onSelect(seat) {
+          inspect(seat);
+        },
+        onHover(seat, event) {
+          const tooltip = $('hover-seat');
+          tooltip.hidden = !seat || !!candidate;
+          engine?.updateIndicators(status, chosen, seat?.id, candidate?.id);
+          if (!seat) return;
+          const rect = viewport.getBoundingClientRect();
+          tooltip.style.left = `${Math.min(rect.width - 230, Math.max(8, event.clientX - rect.left + 12))}px`;
+          tooltip.style.top = `${Math.max(8, event.clientY - rect.top - 48)}px`;
+          tooltip.textContent = `${seat.id} · ${seat.tier} · ${money(seat.price)} · ${chosen.has(seat.id) ? 'selected' : status.get(seat.id)}`;
+        },
+        onTrailer: reportTrailer,
+        onContext(context) {
+          if (context === 'lost')
+            fallback('3D graphics were interrupted. You can still choose by seat number.');
+          else {
+            unsupported = false;
+            $('picker-body').append($('seat-number-form'));
+            viewer.classList.remove('is-unsupported');
+            $('canvas-holder').hidden = false;
+            announce('3D graphics recovered.');
+            view('overview');
+          }
+        },
+      }),
+    )
+    .then((result) => {
+      engine = result;
+      engine.canvas.addEventListener('theatre-reset', () => view(mode === 'seat' ? previewReturn : mode));
+      $('quality').options[0].textContent = `Auto (${engine.auto})`;
+      view(mode);
+      help.removeAttribute('open');
+    })
+    .catch((error) => {
+      console.warn('CineView 3D initialization:', error.message);
+      fallback('3D is unavailable in this browser. You can still choose by seat number.');
+    });
+}

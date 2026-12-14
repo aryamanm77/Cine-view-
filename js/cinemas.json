@@ -1,0 +1,794 @@
+{
+  "venues": {
+    "Agra": [
+      "PVR INOX Anjana Mall Agra"
+    ],
+    "Ahmedabad": [
+      "Cinépolis Kankubag",
+      "Cinépolis Nexus Ahmedabad One Mall",
+      "PVR Acropolis Ahmedabad",
+      "PVR Arved Plaza, GSRTC",
+      "PVR Dev Arc Mall - Ahmedabad",
+      "PVR INOX Himalaya Mall Ahmedabad",
+      "PVR INOX Palladium Mall",
+      "PVR Motera Ahmedabad",
+      "PVR SATYMEV EMPORIO Ahmedabad",
+      "PVR Shiv - Ahmedabad"
+    ],
+    "Ajmer": [
+      "PVR INOX Ajmer Mittal Mall"
+    ],
+    "Amritsar": [
+      "Cinépolis Celebration Mall",
+      "Cinépolis Mall of Amritsar",
+      "PVR Sct Amritsar"
+    ],
+    "Anand": [
+      "PVR Anand"
+    ],
+    "Armoor": [
+      "PVR G1 Mall Armoor"
+    ],
+    "Aurangabad": [
+      "PVR AURANGABAD - Maharashtra"
+    ],
+    "Bareilly": [
+      "PVR Phoenix United Mall Bareilly"
+    ],
+    "Bathinda": [
+      "Cinépolis Green City Square"
+    ],
+    "Bengaluru": [
+      "Cinépolis ETA Namma Mall",
+      "Cinépolis IMAX Forum Shantiniketan",
+      "Cinépolis Lulu Global Traditional",
+      "Cinépolis Lulu Global VIP",
+      "Cinépolis Orion East Mall",
+      "Cinépolis Royal Meenakshi Mall",
+      "Cinépolis SJR Spectrum Mall",
+      "INOX Garuda Mall",
+      "INOX Lido Mall",
+      "INOX Mantri Square",
+      "PVR Bhartiya City Mall",
+      "PVR Cinemas GT World",
+      "PVR Directors Cut, REX Walk Bengaluru",
+      "PVR Divinity Sattva Mall",
+      "PVR Forum Falcon City",
+      "PVR Forum Mall",
+      "PVR INOX Mall Of Asia, Bangalore",
+      "PVR INOX M5 Ecity Mall",
+      "PVR Orion Mall",
+      "PVR Orion Uptown OMR",
+      "PVR Phoenix Market City - White Field",
+      "PVR Regalia-Elements",
+      "PVR Soul Space Spirit",
+      "PVR VR Mall Whitefield",
+      "PVR Vaishnavi",
+      "PVR Vega City"
+    ],
+    "Bhilai": [
+      "PVR Bhilai"
+    ],
+    "Bhopal": [
+      "Cinépolis Aashima Mall",
+      "Cinépolis DB Mall",
+      "PVR AURA MALL-Bhopal"
+    ],
+    "Bhubaneswar": [
+      "Cinépolis Esplanade One",
+      "PVR INOX Utkal Mall Bhubaneswar"
+    ],
+    "Bilaspur": [
+      "PVR Bilaspur Magneto Mall"
+    ],
+    "Bokaro": [
+      "PVR Bokaro"
+    ],
+    "Chandigarh": [
+      "Cinépolis TDI Mall Jagat",
+      "PVR Centra - Chandigarh",
+      "PVR Chandigarh, IT Park",
+      "PVR Elante Mall - Chandigarh"
+    ],
+    "Chennai": [
+      "Cinépolis BSR Mall",
+      "INOX Chennai Citi Centre",
+      "INOX The Marina Mall",
+      "PVR Cinemas Ampa Skywalk",
+      "PVR Cinemas Ecr Chennai",
+      "PVR Cinemas Transit Mall",
+      "PVR Escape Whites Road Express Avenue Mall",
+      "PVR Galaxy Mall Redhills - Chennai",
+      "PVR Grand Galada Chennai",
+      "PVR Grand Mall Velachery",
+      "PVR INOX XB Esthell",
+      "PVR Palazzo The Forum Vijaya Mall",
+      "PVR S2 Spectrum Mall Perambur",
+      "PVR S2 Theyagaraja Thiruvanmiyur",
+      "PVR Sathyam Thiru-Vi-Ka RD Royapettah",
+      "PVR VR Mall Chennai",
+      "Rohini Silver Screens"
+    ],
+    "Coimbatore": [
+      "Cinépolis Fun Cinemas Fun Republic Mall",
+      "INOX Prozone Mall",
+      "PVR INOX Alveal Fun Mall",
+      "PVR The Cinemas Brookefields Mall"
+    ],
+    "Cuddalore": [
+      "PVR INOX V Square Mall"
+    ],
+    "Dehgam": [
+      "Cinépolis Fun Cinema Rushi Mall"
+    ],
+    "Dehradun": [
+      "PVR Cinemas Centrio Unison Mall",
+      "PVR Dehradun",
+      "PVR INOX Mall Of Dehradun"
+    ],
+    "Delhi": [
+      "Cinépolis City Centre Dwarka",
+      "Cinépolis Cross River Mall",
+      "Cinépolis DLF Place",
+      "Cinépolis DT Avenue",
+      "Cinépolis Fun Cinemas North Square Mall",
+      "Cinépolis Fun Cinemas TDI Fun Republic Mall",
+      "Cinépolis Janak Cinema",
+      "Cinépolis Pacific Mall NSP",
+      "Cinépolis Savitri",
+      "Cinépolis Unity One Rohini",
+      "Cinépolis V3S East Centre Mall",
+      "INOX Janak Place",
+      "INOX Nehru Place",
+      "PVR Subhash Nagar",
+      "PVR 3C's - Lajpat Nagar",
+      "PVR Anupam Saket",
+      "PVR Chanakya",
+      "PVR Cinemas Vishal Mall Rajouri Garden",
+      "PVR Directors Cut",
+      "PVR INOX Jasola",
+      "PVR INOX MIDTOWN Moti Nagar",
+      "PVR INOX Paras",
+      "PVR Naraina",
+      "PVR INOX Unity One Elegante Mall",
+      "PVR Plaza",
+      "PVR Prashant Vihar",
+      "PVR Priya",
+      "PVR Promenade Vasant Kunj",
+      "PVR Rivoli",
+      "PVR Saket Select City Walk",
+      "PVR Sangam",
+      "PVR Shalimar Bagh",
+      "PVR Vegas Mall Dwarka",
+      "PVR Vikaspuri"
+    ],
+    "Dharwad": [
+      "PVR INOX Cinema"
+    ],
+    "Faridabad": [
+      "Cinépolis Amolik Faridabad",
+      "Cinépolis Pacific Mall Faridabad",
+      "PVR Crowne Plaza - Faridabad",
+      "PVR INOX Pacific Mall of Faridabad",
+      "PVR Pebble Downtown",
+      "PVR Piyush Mall Faridabad"
+    ],
+    "Gangtok": [
+      "PVR INOX WestPoint Mall Gangtok"
+    ],
+    "Ghaziabad": [
+      "Cinépolis Red Mall",
+      "PVR EDM Kaushambi",
+      "PVR Mahagun-Kaushambi",
+      "PVR Opulent -Ghaziabad",
+      "PVR VVIP Ghaziabad"
+    ],
+    "Goa": [
+      "INOX Panjim"
+    ],
+    "Gorakhpur": [
+      "PVR Venus Mall Gorakhpur"
+    ],
+    "Greater Noida": [
+      "Cinépolis The Grand Venice Mall",
+      "PVR Ansal Plaza Greater Noida",
+      "PVR Gaur City Greater Noida"
+    ],
+    "Guntur": [
+      "PVR Thecinema Guntur"
+    ],
+    "Gurugram": [
+      "Cinépolis Felix Plaza",
+      "Cinépolis Ireo Grand",
+      "Cinépolis Reach Airia Mall",
+      "Cinépolis The Esplanade Mall",
+      "Cinépolis Two Horizon Centre",
+      "PVR Ambience Mall-Gurgaon",
+      "PVR City Centre Gurgaon",
+      "PVR ELAN 67 Town Centre",
+      "PVR Elan Mall",
+      "PVR INOX Elan Marcado",
+      "PVR INOX Aipl Joy Central",
+      "PVR INOX Dlf Summit Plaza",
+      "PVR INOX Elan 84 Miracle",
+      "PVR INOX IRIS Broadway",
+      "PVR MGF Mall - Gurgaon",
+      "PVR Mega Mall Gurgaon",
+      "PVR Sahara Mall - Gurgaon",
+      "PVR Star Mall Gurgaon"
+    ],
+    "Guwahati": [
+      "Cinépolis Central Mall",
+      "PVR City Centre Guwahati"
+    ],
+    "Gwalior": [
+      "PVR Keshar Tower Gwalior"
+    ],
+    "Howrah": [
+      "PVR Avani Kolkata"
+    ],
+    "Hubli": [
+      "Cinépolis Urban Oasis Mall",
+      "PVR INOX Akshay Mall Hubli",
+      "PVR Laxmi Pride Hubli"
+    ],
+    "Hyderabad": [
+      "AMB Cinemas Gachibowli",
+      "Cinépolis CCPL Mall",
+      "Cinépolis DSL Mall",
+      "Cinépolis Manjeera Mall",
+      "Cinépolis Mantra Mall",
+      "Cinépolis Sudha Cinemas",
+      "Cinépolis TNR North City",
+      "INOX GVK One",
+      "PVR Atrium Mall Hyderabad",
+      "PVR Central Mall -Hyderabad",
+      "PVR Cyberabad",
+      "PVR INOX Lakeshore Y Junction",
+      "PVR INOX Odeon Hyderabad",
+      "PVR INOX Prism Mall Gachibowli",
+      "PVR Icon Madhapur",
+      "PVR INOX Hsr Arc",
+      "PVR INOX Smr Mall Miyapur, Hyderabad",
+      "PVR Irrum Manzil",
+      "PVR Kukatpally",
+      "PVR Musarambagh Hyderabad",
+      "PVR Next Galleria Mall Panjagutta",
+      "PVR Preston Hyderabad",
+      "PVR Rk Cineplex - Hyderabad",
+      "PVR Thecinema Mallapur",
+      "Prasads Multiplex"
+    ],
+    "Indore": [
+      "INOX C21 Mall",
+      "PVR Treasure Island - INDORE"
+    ],
+    "Jabalpur": [
+      "PVR INOX Mall 11 Jabalpur",
+      "PVR KA Mall Jabalpur"
+    ],
+    "Jaipur": [
+      "Cinépolis Jewel Of India",
+      "Cinépolis Triton Mega Mall",
+      "Cinépolis World Trade Park Mall",
+      "INOX GT Central",
+      "PVR Cinemas Mall of Jaipur",
+      "PVR INOX Pacific Jaipur",
+      "Raj Mandir Cinema"
+    ],
+    "Jalandhar": [
+      "PVR Curo Mall-Jalandher",
+      "PVR Friends Jalandhar",
+      "PVR Jalandhar-Mbd"
+    ],
+    "Jalgaon": [
+      "PVR Cinemas UTSAV",
+      "PVR Jalgaon"
+    ],
+    "Jammu": [
+      "PVR Kc, Jammu"
+    ],
+    "Jamnagar": [
+      "PVR Cinemas JCR Firestone Mall",
+      "PVR INOX RG Cinema",
+      "PVR Jamnagar"
+    ],
+    "Jamshedpur": [
+      "Cinépolis PM Mall",
+      "Cinépolis Pjp Jamshedpur"
+    ],
+    "Jhansi": [
+      "Cinépolis Ghanaram Mall"
+    ],
+    "Jodhpur": [
+      "PVR INOX Indiabulls"
+    ],
+    "Kannur": [
+      "Cinépolis Secura Centre"
+    ],
+    "Kanpur": [
+      "PVR Deep Palace Kanpur",
+      "PVR South X Mall - Kanpur"
+    ],
+    "Karnal": [
+      "PVR Karnal"
+    ],
+    "Khanna": [
+      "PVR Khanna",
+      "PVR The Celebration Mall"
+    ],
+    "Kochi": [
+      "Cinépolis Centre Square Mall",
+      "PVR INOX Forum Mall Kochi",
+      "PVR INOX My Moon",
+      "PVR Lulu Mall - Kochi",
+      "PVR Oberon Mall Cochin",
+      "Shenoys Theatre",
+      "Vanitha Vineetha Cineplex"
+    ],
+    "Kolhapur": [
+      "PVR Kolhapur"
+    ],
+    "Kolkata": [
+      "Cinépolis Acropolis Mall",
+      "Cinépolis Lake Mall",
+      "INOX City Centre Salt Lake",
+      "INOX Quest Mall",
+      "INOX South City Mall",
+      "PVR INOX Kolkata Hind",
+      "PVR Jessore Rd Kolkata",
+      "PVR Mani Square Mall - Kolkata",
+      "PVR Unitech Downtown Mall"
+    ],
+    "Kota": [
+      "PVR Cinemall Kota"
+    ],
+    "Kozhikode": [
+      "Cinépolis Gokulam Galleria"
+    ],
+    "Kurukshetra": [
+      "Cinépolis Kessel"
+    ],
+    "Lakhimpur": [
+      "Cinépolis Lakhimpur"
+    ],
+    "Latur": [
+      "PVR LATUR - Maharashtra"
+    ],
+    "Leh": [
+      "PVR INOX Leh Ladaakh"
+    ],
+    "Lucknow": [
+      "Cinépolis One Awadh Centre Mall",
+      "INOX Phoenix Palassio",
+      "PVR Phoenix Mall - Lucknow",
+      "PVR Sahara Ganj - Lucknow",
+      "PVR Sahu Cinema",
+      "PVR Singapore Mall -Lucknow",
+      "PVR UP 37 Lulu Mall Lucknow"
+    ],
+    "Ludhiana": [
+      "Cinépolis MBD Neopolis",
+      "PVR Flamez Mall - Ludhiana",
+      "PVR Pavilion Mall - Ludhiana",
+      "PVR Silver Arc Mall - Ludhiana"
+    ],
+    "Machillipatnam": [
+      "PVR INOX Machilipatnam"
+    ],
+    "Madurai": [
+      "INOX Vishaal de Mal"
+    ],
+    "Malegaon": [
+      "PVR Sandesh - Malegaon"
+    ],
+    "Mangalore": [
+      "Cinépolis City Centre Mall",
+      "PVR Mangalore"
+    ],
+    "Mohali": [
+      "Cinépolis Bestech Square Mall",
+      "PVR Cinemas CP 67",
+      "PVR Mohali",
+      "PVR Walk Mall Mohali PP Mall"
+    ],
+    "Moradabad": [
+      "PVR Parsvnath Mall Moradabad"
+    ],
+    "Mumbai": [
+      "Cinépolis Fun Cinemas K Star Mall",
+      "Cinépolis Fun Republic Mall",
+      "Cinépolis Zee Shaan",
+      "INOX Laserplex Nariman Point",
+      "INOX Megaplex Inorbit Mall Malad",
+      "INOX Neelyog Ghatkopar",
+      "INOX R City Ghatkopar",
+      "Maison INOX Jio World Plaza",
+      "PVR Andheri - Citi Mall",
+      "PVR Capital Cinema Vasai",
+      "PVR Cinemas Icon Luxe Lower Parel",
+      "PVR Experia Mall - Dombivili",
+      "PVR Goregaon-Mumbai",
+      "PVR Growel",
+      "PVR ICON-Versova",
+      "PVR INOX Sangam Andheri",
+      "PVR INOX Sky City Mall",
+      "PVR Infinity 2 Mall - Malad",
+      "PVR INOX Eros",
+      "PVR INOX JWC Jio Center BKC",
+      "PVR Juhu - Mumbai",
+      "PVR Le Reve",
+      "PVR Lido Mumbai",
+      "PVR Maison, BKC Mumbai",
+      "PVR Milap",
+      "PVR Phoenix Market City - Kurla",
+      "PVR Phoenix Mills-Mumbai Worli",
+      "PVR R Odeon Mall, Ghatkopar"
+    ],
+    "Muzaffarpur": [
+      "Cinépolis Grand Mall",
+      "Cinépolis PJP Cinemas P&M Mall",
+      "PVR INOX ICON Plaza"
+    ],
+    "Mysuru": [
+      "PVR Forum Mall Mysore",
+      "PVR Garuda Mall"
+    ],
+    "Nagpur": [
+      "Cinépolis Trilium",
+      "PVR Nagpur"
+    ],
+    "Nambiyur": [
+      "PVR Theatre"
+    ],
+    "Nanded": [
+      "PVR Nanded"
+    ],
+    "Narsipatnam": [
+      "PVR Sreekanya Narsipatnam"
+    ],
+    "Nashik": [
+      "PVR City Centre Mall - Nasik",
+      "PVR Regimental Mall - Nasik"
+    ],
+    "Navi Mumbai": [
+      "Cinépolis Aurum",
+      "Cinépolis Seawoods Grand Central Mall and IMAX",
+      "PVR Orion Panvel"
+    ],
+    "Nizamabad": [
+      "PVR Cinemas Jeevan Reddy Mall",
+      "PVR Venu Mall Nizambad"
+    ],
+    "Noida": [
+      "Cinépolis Smart Bharat Mall",
+      "PVR Cinemas Mall of India",
+      "PVR INOX Director's Cut Mall of India Noida",
+      "PVR Superplex & IMAX Logix City Center Mall",
+      "Wave Cinemas Centre Stage Mall"
+    ],
+    "Panipat": [
+      "PVR Fun City Mall Panipat"
+    ],
+    "Pathankot": [
+      "PVR Pathankot"
+    ],
+    "Patiala": [
+      "PVR VRC Mall Patiala",
+      "PVR Vrc Mall Patiala"
+    ],
+    "Patna": [
+      "Cinépolis DARP Mall Patna",
+      "Cinépolis Gravity Mall",
+      "Cinépolis P&M Mall",
+      "PVR INOX Ambuja city centre"
+    ],
+    "Pondicherry": [
+      "PVR Thecinema Pondicherry"
+    ],
+    "Prayagraj": [
+      "PVR Allahabad"
+    ],
+    "Pune": [
+      "Cinépolis IMAX West End Mall Sumashilp",
+      "Cinépolis Seasons Mall",
+      "INOX Amanora Mall",
+      "INOX Bund Garden",
+      "INOX Royal Heritage Mall",
+      "PVR City Mall Pimpri Pune",
+      "PVR Grand Highstreet Mall Hinjawadi",
+      "PVR INOX Kopa",
+      "PVR Koregaon Park",
+      "PVR Kumar Pacific Pune",
+      "PVR Pavilion Mall",
+      "PVR Pune - Market City"
+    ],
+    "Raipur": [
+      "PVR City Centre Mall Raipur",
+      "PVR Raipur"
+    ],
+    "Rajkot": [
+      "Cinépolis Vandana Heritage"
+    ],
+    "Rampur": [
+      "Cinépolis Modi Mall"
+    ],
+    "Ranchi": [
+      "Cinépolis PJP Cinemas",
+      "PVR Nucleus Mall-Ranchi"
+    ],
+    "Rourkela": [
+      "Cinépolis Fe2 Arcade",
+      "PVR Plutone Rourkela"
+    ],
+    "Siliguri": [
+      "PVR INOX Acropolis Mall Siliguri"
+    ],
+    "Sri Ganganagar": [
+      "PVR Sri Ganganagar"
+    ],
+    "Surat": [
+      "Cinépolis Imperial Square Mall",
+      "PVR Iris Mall - Surat",
+      "PVR Rahul Raj Surat"
+    ],
+    "Thane": [
+      "Cinépolis IMAX Viviana Mall",
+      "INOX Korum Mall",
+      "PVR S2 Haseen Bhiwandi"
+    ],
+    "Trivandrum": [
+      "Aries Plex SL Cinemas",
+      "Cinépolis Mall of Travancore",
+      "PVR Kripa Cinemas",
+      "PVR Superplex Lulu Mall"
+    ],
+    "Udaipur": [
+      "PVR Celebration Mall - UDAIPUR",
+      "PVR INOX Urban Square Udaipur"
+    ],
+    "Ujjain": [
+      "PVR Ujjain"
+    ],
+    "Vadodara": [
+      "Cinépolis Inorbit Mall",
+      "PVR Cine Mall - Vadodara",
+      "PVR DEEP MALL -Vadodara",
+      "PVR EVA Mall-Vadodara",
+      "PVR Nilamber Vadodara",
+      "PVR Ved Transcube Plaza-Vadodara"
+    ],
+    "Vellore": [
+      "PVR Velocity Vellore"
+    ],
+    "Vijayawada": [
+      "Cinépolis PVP Square",
+      "Cinépolis Power One Mall",
+      "PVR Ripples Mall - Vijayawada - Bandar Road"
+    ],
+    "Vizag": [
+      "Cinépolis Sreekanya",
+      "INOX Varun Beach"
+    ],
+    "Warangal": [
+      "PVR S2 Warangal"
+    ],
+    "Yamunanagar": [
+      "PVR City Mall"
+    ],
+    "Zirakpur": [
+      "PVR Cosmo Zirakpur Punjab"
+    ]
+  },
+  "chains": [
+    "agra",
+    "ahmedabad",
+    "ajmer",
+    "amritsar",
+    "anand",
+    "armoor",
+    "aurangabad",
+    "bareilly",
+    "belagavi",
+    "belgaum",
+    "bengaluru",
+    "bhilai",
+    "bhilwara",
+    "bhiwadi",
+    "bhopal",
+    "bhubaneswar",
+    "bilaspur",
+    "bokaro",
+    "burdwan",
+    "chandigarh",
+    "chennai",
+    "coimbatore",
+    "cuddalore",
+    "cuttack",
+    "dehradun",
+    "delhi",
+    "dhanbad",
+    "dharwad",
+    "faridabad",
+    "gandhinagar",
+    "gangtok",
+    "ghaziabad",
+    "goa",
+    "gorakhpur",
+    "greater-noida",
+    "gulbarga",
+    "guntur",
+    "gurugram",
+    "guwahati",
+    "gwalior",
+    "howrah",
+    "hubli",
+    "hyderabad",
+    "indore",
+    "jabalpur",
+    "jaipur",
+    "jalandhar",
+    "jalgaon",
+    "jammu",
+    "jamnagar",
+    "jodhpur",
+    "jorhat",
+    "kakinada",
+    "kalyan",
+    "kanpur",
+    "khanna",
+    "kochi",
+    "kolhapur",
+    "kolkata",
+    "kota",
+    "latur",
+    "leh",
+    "liluah",
+    "lucknow",
+    "ludhiana",
+    "machillipatnam",
+    "madurai",
+    "mangalore",
+    "manipal",
+    "meerut",
+    "mohali",
+    "moradabad",
+    "mumbai",
+    "muzaffarpur",
+    "mysuru",
+    "nadiad",
+    "nagpur",
+    "nanded",
+    "narsipatnam",
+    "nashik",
+    "navi-mumbai",
+    "nizamabad",
+    "noida",
+    "panchkula",
+    "panipat",
+    "pathankot",
+    "patiala",
+    "patna",
+    "pondicherry",
+    "prayagraj",
+    "pune",
+    "raipur",
+    "rajkot",
+    "ranchi",
+    "rourkela",
+    "salem",
+    "siliguri",
+    "sri-ganganagar",
+    "srinagar",
+    "surat",
+    "thane",
+    "thrissur",
+    "trivandrum",
+    "tumakuru",
+    "udaipur",
+    "ujjain",
+    "vadodara",
+    "vellore",
+    "vijayawada",
+    "vizag",
+    "vizianagaram",
+    "warangal",
+    "yamunanagar",
+    "zirakpur"
+  ],
+  "sessions": {
+    "ahmedabad": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "bengaluru": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-kannada/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "delhi": {
+      "bokshi": "bokshi-english-partly-hindi-with-english-subtitle/39189",
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "faridabad": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "ghaziabad": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-3d-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "greater-noida": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "gurugram": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "jamnagar": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "kalyan": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-3d-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "mumbai": {
+      "bokshi": "bokshi-english-partly-hindi-with-english-subtitle/39189",
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "kaali-kheti": "kaali-kheti-hindi-with-english-subtitle/38933",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "navi-mumbai": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-3d-hindi/35308"
+    },
+    "noida": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    },
+    "thane": {
+      "eetha": "eetha-hindi/37685",
+      "gunmaaster-g9": "gunmaaster-g9-hindi/38411",
+      "maatrubhumi": "maatrubhumi-may-war-rest-in-peace-hindi/36141",
+      "ramayana": "ramayana-hindi/35308",
+      "yeh-prem-mol-liya": "yeh-prem-mol-liya-hindi/37539"
+    }
+  }
+}

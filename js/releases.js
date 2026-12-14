@@ -1,0 +1,101 @@
+// Publisher data is untrusted. Keep only a plain title, a safe slug, a date and a poster URL.
+const feedURL = 'https://www.bollywoodhungama.com/movies/';
+const cacheKey = 'cineview.releases.v2';
+const interval = 60 * 60 * 1000;
+
+function validItem(item) {
+  return (
+    item &&
+    typeof item.title === 'string' &&
+    item.title.length <= 100 &&
+    !/[<>"\x00-\x1f]/.test(item.title) &&
+    /^[a-z0-9-]{1,110}$/.test(item.id) &&
+    /^https:\/\/(?:media|stat)\d+\.bollywoodhungama\.in\/wp-content\/uploads\/[\w./%+()-]+\.(?:jpe?g|webp|png)$/i.test(
+      item.poster,
+    ) &&
+    (!item.date || /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+  );
+}
+function readCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(cacheKey));
+    if (
+      saved &&
+      ['current', 'soon', 'history'].every((key) => Array.isArray(saved[key]) && saved[key].every(validItem))
+    )
+      return saved;
+  } catch {
+    /* Storage is optional. */
+  }
+  return { current: [], soon: [], history: [], updated: 0 };
+}
+export let listings = readCache();
+
+function readSection(source, id) {
+  const fragment = source.split('id="' + id + '"')[1]?.split('</section>')[0] || '';
+  // A template keeps embedded scripts and external resources inert.
+  const template = document.createElement('template');
+  template.innerHTML = fragment.slice(fragment.indexOf('>') + 1);
+  return [...template.content.querySelectorAll('.bh-movie-box')]
+    .map((card) => {
+      const link = card.querySelector('a[title][href*="/movie/"]');
+      const id = link?.href.match(/\/movie\/([a-z0-9-]+)\/$/)?.[1] || '';
+      const title = link?.title.trim() || '';
+      const date = card.querySelector('time')?.getAttribute('datetime')?.slice(0, 10) || '';
+      const image = card.querySelector('img[data-src]')?.getAttribute('data-src') || '';
+      const poster = image.replace(/-\d+x\d+(?=\.[^.]+$)/, '').replace(/\/\/stat\d+\./, '//media5.');
+      return { id, title, poster, date };
+    })
+    .filter((item) => item.title && item.id && validItem(item));
+}
+let busy = false;
+export async function refreshReleases(onUpdate) {
+  if (busy || Date.now() - listings.updated < interval) return;
+  busy = true;
+  try {
+    const response = await fetch(feedURL, {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-cache',
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) return;
+    const html = await response.text();
+    const current = readSection(html, 'bh-in-theatres-section');
+    const soon = readSection(html, 'bh-movies-up-coming').filter((item) => item.date);
+    if (!current.length || !soon.length) return;
+    const history = Array.from(
+      new Map([...listings.history, ...current, ...soon].map((item) => [item.id, item])).values(),
+    ).slice(-140);
+    const next = { current, soon, history, updated: Date.now() };
+    localStorage.setItem(cacheKey, JSON.stringify(next));
+    listings = next;
+    onUpdate();
+  } catch {
+    /* Keep the last valid catalogue when the publisher is unreachable. */
+  } finally {
+    busy = false;
+  }
+}
+export function publicFilm(entry, today) {
+  const upcoming = entry.date && entry.date > today;
+  const release = entry.date
+    ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }).format(
+        new Date(entry.date + 'T12:00:00'),
+      )
+    : '';
+  return {
+    id: entry.id,
+    title: entry.title,
+    poster: entry.poster,
+    release,
+    status: upcoming ? 'upcoming' : 'now',
+    language: 'Hindi',
+    genre: 'New release',
+    format: '2D',
+    source: 'https://www.bollywoodhungama.com/movie/' + entry.id + '/',
+    synopsis: upcoming
+      ? 'Scheduled for release on ' + release + '.'
+      : 'Listed by Bollywood Hungama. Check local screenings and language options below.',
+  };
+}

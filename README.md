@@ -1,0 +1,84 @@
+# CineView
+
+CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian film catalogue and city-specific demo showtimes. Its WebGL auditorium contains 168 interactive seats across 12 raked rows. Select chairs in the 3D view or by seat number, then use any selected seat’s Preview button to see the screen from eye level. The same scene powers the overview, overhead and seated views. Supported trailer players are projected onto the screen at the correct depth and angle while the camera moves.
+
+## Films and cities
+
+- The Top 30 mixes recent releases and popular films. In Theatres and Coming Soon refresh from Bollywood Hungama on catalogue visits and hourly while the catalogue is visible. The last usable result is cached. The feed depends on public page markup and network access. The editorial selection does not certify local availability.
+- Choose the city in the header to search, type a location, or select **Use my location**. This requires HTTPS or localhost, a browser that supports geolocation, and permission. Rounded coordinates go to BigDataCloud. The browser saves only the selected city. Mumbai is the initial demo city.
+- The cinema directory is a snapshot. Links open the operator’s site or a targeted showtime search. Google Maps provides broader coverage. Use the operator’s site for current venues, prices, dates and tickets.
+- Only the explicitly marked demo schedule enters the simulated 3D booking flow. A separate city identifier keeps local demo seat reservations apart.
+
+## Run locally
+
+Use Node.js 20.19 or later on the 20.x line, or Node.js 22.12 or newer, with npm. Vite serves the six HTML pages and resolves the JavaScript modules.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000/`. The **3D Cinema** link opens the Ramayana auditorium directly. For the full flow, use **Book tickets**, choose a date, venue and time, select seats, and use either demo payment option at checkout. The ticket can be printed or downloaded as a PNG.
+
+## Deploy
+
+```sh
+npm run build
+npm run preview
+```
+
+Deploy the contents of `dist/`, including its license notices, to a static HTTPS host. Keep the six HTML files and the `assets/` directory together, and leave `index.html` as the directory entry point. Vite emits relative asset paths, so the site also works under a subdirectory. Serve the directory over HTTP or HTTPS. No database, payment credentials, API keys or server functions are needed. The project archive includes a built `dist/` as well as the editable files.
+
+## Auditorium and controls
+
+- Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom.
+- Tab to the canvas. Use the arrow keys to rotate, Shift plus arrow keys to pan, plus or minus to zoom and Home to reset.
+- Use the play control under the auditorium to start or stop the screen trailer. Trailers start muted. Use the speaker button while a trailer is playing to turn sound on or off. With reduced motion enabled, start playback using the play button. If a provider blocks playback, the screen reverts to the film artwork and the show summary offers the original trailer link.
+- Tap or click a chair to see its seat number, tier, price and availability. The arrows move one seat within the row. Select **Add** to confirm. Use **Preview** next to a selected seat to see its view. Use **×** beside that number to remove it.
+- On phones, the 3D auditorium opens above a compact selection tray. Use **Find seat** to choose a row and an exact seat number. In Overhead, look for the row letters and zoom in to reveal seat numbers. The cart stays available in fullscreen. On the home screen, swipe the featured artwork to switch films and use the filter icon to search or filter by genre and language.
+- Use **Graphics options** for automatic detection, four quality profiles, or a short frame-rate sample. Use the fullscreen control to expand the theatre. Reduced-motion preferences replace camera flights with direct transitions.
+
+The room is about 17 by 27 metres. Rows are 1.45 metres apart, with 28.7 cm risers and roughly 76 cm seat centres. The screen is 12.65 metres wide. The seated camera is about 1.19 metres above each platform, with a slight forward offset from the seat back. The walkthrough camera stays inside the room. Overhead mode removes the visible ceiling when the camera rises above it.
+
+## Source layout
+
+| Path | Responsibility |
+| --- | --- |
+| `index.html`, `movies.html` | Featured film carousel and movie directory |
+| `movie-details.html` | Film details, teaser, venue and showtime selection |
+| `booking.html`, `js/booking.js` | Seat-number selection, viewer controls and booking summary |
+| `js/auditorium.js` | Geometry, GLB instances, lighting, screen and material maps |
+| `js/camera.js`, `js/seat-interaction.js` | Camera states, transitions, raycasting and seat hit detection |
+| `js/renderer.js` | WebGL, quality profiles, resize, recovery and frame-rate sampling |
+| `js/data.js`, `js/seats.js`, `js/booking-store.js` | Movie and seat data, pricing, inventory and local persistence |
+| `checkout.html`, `ticket.html` | Demo payment, QR code, ticket history, PNG and print |
+| `assets/` | Original GLB geometry, compressed maps and poster art, teaser, and font licenses |
+| `scripts/` | Seat model generator and Chromium verification scripts |
+
+The seat GLBs were created for this project. To regenerate them, run `node scripts/generate-seat.mjs` followed by `node scripts/generate-seat.mjs --light`. Both share the same dimensions and material slots.
+
+Temporary selections use SessionStorage. Final bookings use LocalStorage, and availability is scoped to film, venue, date and time. Other tabs using the same origin refresh their inventory when a booking changes. On browsers supporting Web Locks, checkout serializes the final availability check and save across tabs.
+
+## Scope and limitations
+
+- The Indian films are real. The two Mumbai demo venues, their screenings and ticket prices are fictional and share one auditorium model. Show dates use India Standard Time. New receipts are in INR. Earlier demo receipts retain their saved USD amounts. Ticket QR codes encode a locally generated booking ID.
+- Payment is simulated and collects no payment credentials. Booking data, including the entered guest name and email, stays in this browser. Tickets are available on that browser and origin. There is no email delivery, real venue inventory or box-office validation service.
+- The auditorium uses modeled geometry, CC0 surface maps and a designed lighting setup. It is an architectural visualization of a fictional room, with simplified furnishings and baked contact shadows. Its screen displays the publisher’s trailer when available and film artwork when playback is off.
+- Current trailers are embedded from the publishers’ YouTube releases and depend on streaming access in the visitor’s browser. The older fictional demonstration route retains its bundled silent teaser.
+- See [Testing results](TESTING.md) for the browser configuration, frame-rate measurements and verification coverage. See [Asset credits](CREDITS.md) for licensing and the reference.
+
+## Reproduce browser checks
+
+Start the production preview and install Playwright locally for the verification scripts.
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+node scripts/browser-smoke.mjs
+node scripts/browser-3d.mjs
+node scripts/browser-touch.mjs
+node scripts/browser-projection.mjs
+node scripts/browser-mobile-booking.mjs
+```
+
+Set `CHROMIUM_BIN` to use an existing Chromium executable. Set `SOFTWARE_WEBGL=1` to run the 3D script with SwiftShader. Set `SCREENSHOTS_DIR` to save screenshots. For another preview URL, set `CINEVIEW_URL` to its directory URL, including the final slash.
