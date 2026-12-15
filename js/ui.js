@@ -76,6 +76,8 @@ import {
   SlidersHorizontal,
   Move,
   MousePointer2,
+  Users,
+  Bookmark,
   Wallet,
 } from 'lucide';
 
@@ -128,6 +130,8 @@ export function icons(root = document) {
       SlidersHorizontal,
       Move,
       MousePointer2,
+      Users,
+      Bookmark,
       Wallet,
     },
   });
@@ -170,7 +174,12 @@ export function chrome(active = '') {
         ${['index', 'movies'].includes(page) ? `<button class="icon-button quick-search" aria-label="Find a movie">${icon('search')}</button>` : ''}
       </div>
     </div>`;
-  cityPicker();
+  let openCities;
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.location-link,[data-change-city]')) return;
+    openCities ??= cityPicker();
+    openCities();
+  });
   document.querySelector('.quick-search')?.addEventListener('click', () => {
     const toggle = document.querySelector('.filters-toggle');
     if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
@@ -264,12 +273,13 @@ function cityPicker() {
     }
   };
   input.oninput = render;
-  document.addEventListener('click', (event) => {
-    if (!event.target.closest('.location-link,[data-change-city]')) return;
+  icons(modal);
+  return () => {
     input.value = '';
     status.textContent = '';
     render();
     modal.showModal();
     modal.scrollTop = 0;
-  });
+    input.focus({ preventScroll: true });
+  };
 }

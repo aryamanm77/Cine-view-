@@ -2,6 +2,14 @@
 
 CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian film catalogue and city-specific demo showtimes. Its WebGL auditorium contains 168 interactive seats across 12 raked rows. Compare the view from available seats before adding them. You can also revisit any selected seat with its Preview button. The same scene powers the overview, overhead and seated views. Supported trailer players are projected onto the screen at the correct depth and angle while the camera moves.
 
+## Save a film or book seats together
+
+Use the bookmark on a film poster or the **Save** button on its details page. Open **Saved** in the catalogue to return to your films. Compact screens show a bookmark icon for this tab. IDs are stored locally in `cineview.saved.v1`. Availability and metadata follow the current catalogue. Clearing site data removes saved films and demo tickets.
+
+In the auditorium choose **Find seat → Sit together**, then choose two to six people and a section. The finder offers adjacent available seats in one row without an aisle. Step through the results or preview a middle seat. The preview shows the seat range and group price. Press **Add** to include the whole group. Using the comparison arrows switches to an individual preview. Choose **By number** for exact seats. The group finder also works in the accessible fallback without WebGL.
+
+Read the [new engineering comparison](ADVANCED.md) and [test instructions](TESTING.md).
+
 ## Films and cities
 
 - The Top 30 mixes recent releases and popular films. In Theatres and Coming Soon refresh from Bollywood Hungama on catalogue visits and hourly while the catalogue is visible. The last usable result is cached. The feed depends on public page markup and network access. The editorial selection does not certify local availability.
@@ -62,6 +70,8 @@ The room is about 17 by 27 metres. Rows are 1.45 metres apart, with 28.7 cm rise
 | `booking.html`, `js/booking.js` | Seat-number selection, viewer controls and booking summary |
 | `js/auditorium.js`, `js/seat-batches.js` | Geometry, visible instance lists, levels of detail, lighting, screen and material maps |
 | `js/camera.js`, `js/seat-interaction.js` | Camera states, transitions, raycasting and seat hit detection |
+| `js/saved.js` | Browser-local movie bookmarks and storage synchronization |
+| `js/seat-groups.js`, `js/group-finder.js` | Adjacent-seat search and finder controls |
 | `js/renderer.js` | WebGL, quality profiles, resize, recovery and frame-rate sampling |
 | `js/data.js`, `js/seats.js`, `js/booking-store.js` | Movie and seat data, pricing, inventory and local persistence |
 | `checkout.html`, `ticket.html` | Demo payment, QR code, ticket history, PNG and print |
@@ -98,6 +108,8 @@ node scripts/browser-3d.mjs
 node scripts/browser-touch.mjs
 node scripts/browser-projection.mjs
 node scripts/browser-mobile-booking.mjs
+node scripts/browser-saved.mjs
+node scripts/browser-groups.mjs
 ```
 
 Set `CHROMIUM_BIN` to use an existing Chromium executable. Set `SOFTWARE_WEBGL=1` to run the 3D script with SwiftShader. Set `SCREENSHOTS_DIR` to save screenshots. For another preview URL, set `CINEVIEW_URL` to its directory URL, including the final slash.

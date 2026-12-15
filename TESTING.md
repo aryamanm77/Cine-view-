@@ -2,13 +2,15 @@
 
 ## 15 December 2026 release
 
-Read [ENGINEERING.md](ENGINEERING.md) for the latest comparison with b50d98a. [RELEASE.md](RELEASE.md) covers the preceding build. Older sections below describe earlier builds. The current suite includes exact picking parity, a two-tab reservation conflict, private calendar downloads and a complete comparison journey before checkout.
+See [ADVANCED.md](ADVANCED.md) for the current results against 2e711f3. The saved suite checks keyboard focus, reload, storage denial, fallback group booking and deferred QR loading. The groups suite checks the camera, selection and pricing for adjacent Gold seats. The Node suite exhaustively enumerates open seat windows across all 12 rows for parties of two through six.
+
+[ENGINEERING.md](ENGINEERING.md) compares the previous build with b50d98a. [RELEASE.md](RELEASE.md) covers the preceding build. Older sections below describe earlier builds. The current suite includes exact picking parity, a two-tab reservation conflict, private calendar downloads and a complete comparison journey before checkout.
 
 Run `npm test`, then `npm run build` and `npm run preview`. Install Playwright and Chromium separately for browser checks (`npm install --no-save --package-lock=false playwright` and `npx playwright install chromium`). In a second shell run the following in the project directory.
 
 ```sh
 export CINEVIEW_URL=http://127.0.0.1:3000/
-for suite in smoke listings upgrade mobile-booking compare projection 3d touch render-cost performance
+for suite in smoke listings upgrade saved mobile-booking groups compare projection 3d touch render-cost performance
 do
   node "scripts/browser-$suite.mjs" || exit 1
 done

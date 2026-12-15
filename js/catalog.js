@@ -1,6 +1,7 @@
 import { adoptReleases, listings, refreshReleases } from './releases.js';
 import { cityName, listingsFor } from './city.js';
-import { catalogue, displayTitle, filmMetadata, films, languagesFor } from './data.js';
+import { savedIds, saveButton, paintSaved, bindSaved } from './saved.js';
+import { findFilm, catalogue, displayTitle, filmMetadata, films, languagesFor } from './data.js';
 import { clipFor } from './trailers.js';
 import { cover, chrome, icon, icons } from './ui.js';
 
@@ -10,7 +11,7 @@ const cityDirectory = listingsFor(cityName, { id: '', title: '' });
 const featured = [films[0], films[1], films[2]];
 let slide = 0;
 const params = new URLSearchParams(location.search);
-let status = ['theatres', 'upcoming'].includes(params.get('status')) ? params.get('status') : 'now';
+let status = ['theatres', 'upcoming', 'saved'].includes(params.get('status')) ? params.get('status') : 'now';
 const cards = new Map();
 
 chrome(home ? 'home' : 'movies');
@@ -26,7 +27,7 @@ main.innerHTML = `
         <div class="hero-dots" aria-label="Featured slides">${featured
           .map(
             (film, i) => `<button class="hero-dot" data-slide="${i}" aria-label="${film.title}">
-          <span class="slide-name"><small>0${i + 1}</small>${film.title}</span></button>`,
+          <span class="slide-name"><img loading="lazy" width="29" height="41" src="${cover(film)}" alt=""><small>0${i + 1}</small>${film.title}</span></button>`,
           )
           .join('')}</div>
         <div class="hero-arrows"><span class="slide-count" aria-hidden="true"></span><button data-direction="-1" aria-label="Previous featured movie">${icon('chevron-left')}</button><button data-direction="1" aria-label="Next featured movie">${icon('chevron-right')}</button></div>
@@ -39,7 +40,7 @@ main.innerHTML = `
     ${home ? '' : '<h1 class="display">Movies</h1>'}
     <div class="section-heading">
       <div class="lineup-tabs">
-        <button data-status="now">Top 30</button><button data-status="theatres">In theatres</button><button data-status="upcoming">Coming soon</button>
+        <button data-status="now">Top 30</button><button data-status="theatres">In theatres</button><button data-status="upcoming">Coming soon</button><button data-status="saved" aria-label="Saved movies">${icon('bookmark')}<span>Saved</span></button>
         <span id="film-count" class="sr-only" role="status"></span>
       </div>
       <button class="filters-toggle icon-button" aria-label="Search and filter movies" aria-expanded="false" aria-controls="filters">${icon('sliders-horizontal')}</button>
@@ -113,9 +114,9 @@ function renderFilms() {
   const genre = document.querySelector('#genre').value;
   const language = document.querySelector('#language').value;
   filtersToggle.classList.toggle('filtered', Boolean(search || genre || language));
-  const pool = catalogue()[status];
+  const pool = status === 'saved' ? savedIds().map(findFilm).filter(Boolean) : catalogue()[status];
   const source = document.querySelector('#release-source');
-  source.hidden = status === 'now';
+  source.hidden = status === 'now' || status === 'saved';
   if (!source.hidden) {
     const stamp = listings.updated
       ? new Intl.DateTimeFormat('en-IN', {
@@ -166,34 +167,51 @@ function renderFilms() {
   }
   // Reuse decoded posters and their controls when narrowing or clearing a search.
   const results = matching.map((film) => {
-    const key = JSON.stringify([
-      status,
-      film.id,
-      film.title,
-      film.format,
-      film.release,
-      cover(film),
-      film.genre,
-      film.language,
-      film.year,
-    ]);
+    const upcoming = status === 'upcoming' || (status === 'saved' && film.status === 'upcoming');
+    // A publisher snapshot replaces full records. Use a short key in the
+    // typing path, and compare record identity only when the source changes.
+    const key = (upcoming ? 'soon:' : 'now:') + film.id;
+    const cached = cards.get(key);
+    if (
+      cached &&
+      cached.film !== film &&
+      (cached.film.title !== film.title ||
+        cached.film.format !== film.format ||
+        cached.film.release !== film.release ||
+        cached.film.genre !== film.genre ||
+        cached.film.language !== film.language ||
+        cached.film.year !== film.year ||
+        cover(cached.film) !== cover(film))
+    )
+      cards.delete(key);
     if (!cards.has(key)) {
       const template = document.createElement('template');
       template.innerHTML = `    <article class="poster-card">
       <a class="poster-image" href="./movie-details.html?film=${film.id}" aria-label="View ${film.title}">
         <img src="${cover(film)}" alt="" decoding="async" loading="lazy" width="445" height="665">
-        <span class="format-chip">${status === 'upcoming' ? film.release : film.format}</span>
+        <span class="format-chip">${upcoming ? film.release : film.format}</span>
 
       </a>
+      ${saveButton(film)}
       <div class="poster-copy"><div><h3><a href="./movie-details.html?film=${film.id}">${film.title}</a></h3><p>${[film.genre, film.language, film.year].filter(Boolean).join(' · ')}</p></div>
-      <a class="poster-action" href="./movie-details.html?film=${film.id}${status !== 'upcoming' ? '#showtimes' : ''}" aria-label="${status !== 'upcoming' ? 'Find showtimes for' : 'View details for'} ${film.title}">${icon('arrow-up-right')}</a></div>
+      <a class="poster-action" href="./movie-details.html?film=${film.id}${!upcoming ? '#showtimes' : ''}" aria-label="${!upcoming ? 'Find showtimes for' : 'View details for'} ${film.title}">${icon('arrow-up-right')}</a></div>
     </article>`;
-      cards.set(key, template.content.firstElementChild);
+      cards.set(key, { card: template.content.firstElementChild, film });
     }
-    return cards.get(key);
+    return cards.get(key).card;
   });
   if (!results.length) {
-    if (!grid.querySelector('.empty-state'))
+    if (status === 'saved' && !pool.length) {
+      grid.innerHTML =
+        '<div class="empty-state">' +
+        icon('bookmark') +
+        '<h3>No saved movies yet</h3><p>Use the bookmark on a poster to keep it here on this device.</p><button class="button button-outline">Browse movies</button></div>';
+      grid.querySelector('button').onclick = () => {
+        const top = document.querySelector('[data-status=now]');
+        top.click();
+        top.focus();
+      };
+    } else if (!grid.querySelector('.empty-state') || grid.querySelector('.empty-state button'))
       grid.innerHTML =
         '<div class="empty-state"><h3>No films match those filters.</h3><p>Try a different title, genre or language.</p></div>';
   } else {
@@ -203,7 +221,7 @@ function renderFilms() {
       if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index] || null);
     });
   }
-  for (const [key, card] of cards) {
+  for (const [key, { card }] of cards) {
     if (cards.size <= 90) break;
     if (!card.isConnected) cards.delete(key);
   }
@@ -253,14 +271,28 @@ if (home) {
   renderSlide();
 }
 document.querySelector('.lineup-tabs').addEventListener('click', (event) => {
-  if (!event.target.dataset.status) return;
-  status = event.target.dataset.status;
+  const tab = event.target.closest('[data-status]');
+  if (!tab) return;
+  status = tab.dataset.status;
   renderFilms();
 });
 document.querySelector('#query').addEventListener('input', renderFilms);
 for (const id of ['genre', 'language']) document.getElementById(id).addEventListener('change', renderFilms);
 icons();
 renderFilms();
+bindSaved(grid, () => {
+  for (const { card } of cards.values()) if (!card.isConnected) paintSaved(card);
+  if (status !== 'saved') return;
+  const focus = document.activeElement;
+  const index = Array.from(grid.querySelectorAll('[data-save]')).indexOf(focus);
+  renderFilms();
+  if (index >= 0 && !focus.isConnected) {
+    const remaining = grid.querySelectorAll('[data-save]');
+    (
+      remaining[Math.min(remaining.length - 1, index)] || document.querySelector('[data-status=saved]')
+    ).focus();
+  }
+});
 
 let timer;
 let visibleCatalog = catalogue();

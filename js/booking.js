@@ -1,4 +1,5 @@
 import '../css/booking.css';
+import { groupFinder } from './group-finder.js';
 import { dateLabel, formatTime, getShow, money, showParams, tiers } from './data.js';
 import { getDraft, inventory, setDraft, showKey } from './booking-store.js';
 import { clipFor, watchUrl } from './trailers.js';
@@ -50,7 +51,7 @@ function mount() {
         </div>
         <div class="viewport" id="viewport">
           <div id="canvas-holder" class="canvas-holder"></div>
-          <div class="canvas-loading" id="canvas-loading"><span id="loading-spinner" aria-hidden="true"></span><p id="progress" role="status">Loading auditorium…</p><button id="choose-seat-number" type="button">Choose by seat number</button><div id="fallback-fields"></div></div>
+          <div class="canvas-loading" id="canvas-loading"><span id="loading-spinner" aria-hidden="true">${icon('armchair')}</span><progress id="load-bar" aria-label="Loading auditorium"></progress><p id="progress" role="status">Loading auditorium…</p><button id="choose-seat-number" type="button">Choose by seat number</button><div id="fallback-fields"></div></div>
           <div id="sightline" hidden><span></span><span></span></div>
           <div id="hover-seat" class="seat-tooltip" aria-hidden="true" hidden></div>
         </div>
@@ -113,8 +114,13 @@ function mount() {
     <dialog id="seat-number-picker" aria-labelledby="finder-title">
       <div class="picker-head"><h2 id="finder-title">Find a seat</h2><button id="close-picker" aria-label="Close seat finder">${icon('x')}</button></div>
       <div id="picker-body">
-        <div id="row-directory" aria-label="Rows by section"></div>
         <form id="seat-number-form">
+          <div class="finder-mode" role="group" aria-label="Seat search">
+            <button type="button" data-mode-group="no" aria-pressed="true">${icon('armchair')} By number</button>
+            <button type="button" data-mode-group="yes" aria-pressed="false">${icon('users')} Sit together</button>
+          </div>
+          <div id="single-seats">
+          <div id="row-directory" aria-label="Rows by section"></div>
           <div class="seat-number-fields">
             <label>Row<select id="seat-row">
               <option value="">All rows</option>
@@ -134,7 +140,7 @@ function mount() {
             <button type="button" data-intent="preview" aria-pressed="false">${icon('eye')} Preview seats</button>
           </div>
           <div id="row-shortcuts"></div>
-          <p id="finder-status" role="status"></p>
+          <p id="finder-status" role="status"></p></div>
         </form>
       </div>
       <button class="button button-primary" id="done-picker">Done</button>
@@ -163,6 +169,37 @@ function mount() {
   const picker = $('seat-number-picker');
   const seatNumber = $('seat-number');
   const seatRow = $('seat-row');
+  let previewGroup = null;
+  const groups = groupFinder({
+    form: $('seat-number-form'),
+    onPreview(seat, ids) {
+      picker.close();
+      preview(seat, ids);
+    },
+    onAdd: addGroup,
+  });
+  function addGroup(ids) {
+    // Check the whole suggestion before mutating the draft. A second tab
+    // may have booked a seat while the finder was open.
+    const current = inventory(show);
+    if (ids.some((id) => chosen.has(id) || current.get(id) !== 'available')) {
+      syncInventory();
+      return 'Availability changed. Review the updated group.';
+    }
+    const previous = last;
+    for (const id of ids) chosen.add(id);
+    last = ids.at(-1);
+    if (!persist()) {
+      for (const id of ids) chosen.delete(id);
+      last = previous;
+      return 'Allow booking storage to add this group.';
+    }
+    if (picker.open) picker.close();
+    update();
+    $('picked-seats').scrollLeft = $('picked-seats').scrollWidth;
+    announce('Added seats ' + ids.join(', ') + '.');
+    return true;
+  }
   let previewMode = false;
   const directory = $('row-directory');
   const actions = $('quick-mode');
@@ -201,6 +238,7 @@ function mount() {
   let optionKey = '',
     optionStatus;
   function updateSeatOptions() {
+    groups.update(status, chosen, Boolean(engine && !unsupported));
     if (unsupported || !seatRow.value) setIntent(false);
     directory.hidden = !!seatRow.value;
     actions.hidden = unsupported || !engine || !seatRow.value;
@@ -265,6 +303,7 @@ function mount() {
     preview(seat);
   };
   function openSeatNumber(tier) {
+    groups.reset(tier);
     if (mode === 'seat') view(previewReturn);
     inspect(null);
     setIntent(false);
@@ -294,7 +333,7 @@ function mount() {
   $('seat-number-form').addEventListener('submit', (event) => {
     event.preventDefault();
     const seat = seatById.get(seatNumber.value);
-    if (!seat || $('add-seat').disabled) return;
+    if ($('single-seats').hidden || !seat || $('add-seat').disabled) return;
     seatNumber.value = '';
     select(seat);
 
@@ -382,7 +421,11 @@ function mount() {
     if (trial) {
       $('trial-name').textContent = chair.tier + ' · ' + money(chair.price);
       $('trial-name').style.color = tiers[chair.tier].color;
-      $('add-preview').textContent = 'Add seat ' + chair.id;
+      if (previewGroup) {
+        $('trial-name').textContent =
+          previewGroup[0] + '–' + previewGroup.at(-1) + ' · ' + money(chair.price * previewGroup.length);
+        $('add-preview').textContent = 'Add ' + previewGroup.length + ' seats';
+      } else $('add-preview').textContent = 'Add seat ' + chair.id;
     }
     for (const [id, dir] of [
       ['compare-prev', -1],
@@ -404,7 +447,12 @@ function mount() {
     };
   }
   $('add-preview').onclick = () => {
-    if (mode === 'seat') select(seatById.get(viewing));
+    if (mode !== 'seat') return;
+    if (previewGroup) {
+      const outcome = addGroup(previewGroup);
+      if (outcome !== true) announce(outcome);
+      else previewGroup = null;
+    } else select(seatById.get(viewing));
     engine?.canvas.focus({ preventScroll: true });
   };
   let cartKey;
@@ -490,6 +538,7 @@ function mount() {
   function view(next) {
     if (unsupported) return;
     mode = next;
+    if (next !== 'seat') previewGroup = null;
     candidate = null;
     viewer.querySelector('.view-options').hidden = next === 'seat';
     if (next !== 'seat') lightsOff = false;
@@ -504,9 +553,10 @@ function mount() {
     if (next !== 'seat') engine?.show(next);
     update();
   }
-  function preview(seat) {
+  function preview(seat, group = null) {
     if (!engine || unsupported || !seat || status.get(seat.id) !== 'available') return;
     if (mode !== 'seat') previewReturn = mode;
+    previewGroup = group;
     viewing = seat.id;
     const { distance, angle } = sightline(seat);
     $('sightline').children[0].textContent = distance.toFixed(1) + ' m to screen';
@@ -517,7 +567,7 @@ function mount() {
     icons();
     engine.preview(seat);
     announce(
-      `Previewing seat ${seat.id}. ${chosen.has(seat.id) ? 'Selected.' : 'Add this seat to include it in your booking.'}`,
+      `Previewing seat ${seat.id}. ${group ? 'Group ' + group.join(', ') + '. Add all seats to your booking.' : chosen.has(seat.id) ? 'Selected.' : 'Add this seat to include it in your booking.'}`,
     );
     const chip = $('picked-seats').querySelector('[data-preview="' + seat.id + '"]');
     if (chip) chip.parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -554,6 +604,7 @@ function mount() {
   function fallback(message) {
     unsupported = true;
     mode = 'overview';
+    previewGroup = null;
     engine?.pause();
     lightsOff = false;
     updateLightsToggle();
@@ -561,6 +612,7 @@ function mount() {
     $('canvas-holder').hidden = true;
     $('canvas-loading').hidden = false;
     $('loading-spinner').hidden = true;
+    $('load-bar').hidden = true;
     $('progress').textContent = message;
     for (const id of ['seat-camera', 'controls-overlay', 'hover-seat']) $(id).hidden = true;
     if (document.fullscreenElement === viewer) document.exitFullscreen().catch(() => {});
@@ -685,6 +737,10 @@ function mount() {
   });
   function syncInventory() {
     status = inventory(show);
+    if (mode === 'seat' && previewGroup?.some((id) => status.get(id) !== 'available')) {
+      view(previewReturn);
+      announce('These seats are no longer available together. Find another group.');
+    }
     if (mode === 'seat' && status.get(viewing) !== 'available') {
       view(previewReturn);
       announce('The previewed seat is no longer available.');
@@ -716,6 +772,7 @@ function mount() {
         holder: $('canvas-holder'),
         film: show.film,
         onProgress(loaded, total) {
+          $('load-bar').value = loaded / total;
           $('progress').textContent = `Loading auditorium… ${Math.round((loaded / total) * 100)}%`;
         },
         onSelect(seat) {

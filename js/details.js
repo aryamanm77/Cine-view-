@@ -1,3 +1,4 @@
+import { saveButton, bindSaved } from './saved.js';
 import { cityName, listingsFor } from './city.js';
 import { clipFor, embedUrl, trailerFrame, watchUrl } from './trailers.js';
 import {
@@ -27,7 +28,7 @@ document.querySelector('#main').innerHTML = `
   <section class="film-hero">
     <img class="film-backdrop" src="${cover(film, true)}" alt="">
     <div class="shell">
-      <a class="back-link light" href="./movies.html${film.status === 'upcoming' ? '?status=upcoming' : ''}">${icon('arrow-left')} All movies</a>
+      <div class="film-nav"><a class="back-link light" href="./movies.html${film.status === 'upcoming' ? '?status=upcoming' : ''}">${icon('arrow-left')} All movies</a>${saveButton(film, true)}</div>
       <div class="film-overview">
         <img class="details-poster" src="${cover(film)}" alt="">
         <div><p class="eyebrow hero-label"><span></span> ${film.status === 'now' ? film.year || 'FEATURED FILM' : `COMING ${film.release.toUpperCase()}`}</p>
@@ -123,6 +124,7 @@ if (dialog) {
   if (['#trailer', '#teaser'].includes(location.hash)) open();
 }
 icons();
+bindSaved(document.querySelector('.film-nav'));
 if (location.hash === '#showtimes')
   requestAnimationFrame(() => document.querySelector('#showtimes')?.scrollIntoView());
 
@@ -152,8 +154,8 @@ function renderVenues() {
     host.querySelector('.venue-list').innerHTML =
       matches.map((v) => `<div><span>${esc(v)}</span>${external(search(v), 'Check times')}</div>`).join('') ||
       '<p>No cinemas match your search.</p>';
-    icons();
+    icons(host);
   }
   input.oninput = filter;
-  filter();
+  host.querySelector('.venue-browser').addEventListener('toggle', filter, { once: true });
 }

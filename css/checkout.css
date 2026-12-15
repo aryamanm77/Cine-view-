@@ -514,3 +514,176 @@ body[data-page='ticket'] .flow {
     grid-column: 1/-1;
   }
 }
+
+/* Checkout and the detachable ticket stub */
+.checkout-form h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.checkout-form h2 svg {
+  color: #ff687c;
+  width: 21px;
+}
+.checkout-form[aria-busy] .flow-message {
+  color: var(--muted);
+}
+.payment-options label {
+  cursor: pointer;
+}
+.checkout-summary {
+  border-top: 3px solid #e52a45;
+}
+.checkout-summary .checkout-total strong:last-child {
+  font-size: 24px;
+}
+.checkout-summary .checkout-film img {
+  object-fit: cover;
+  border-radius: 5px;
+}
+.ticket-list > a {
+  grid-template-columns: 58px minmax(0, 1fr) 22px;
+  gap: 16px;
+  padding: 16px;
+}
+.ticket-list-icon img {
+  object-fit: cover;
+  border-radius: 6px;
+}
+.ticket-list h2 {
+  font-size: clamp(17px, 2vw, 22px);
+}
+.ticket-list p {
+  line-height: 1.45;
+}
+.ticket-list a > svg {
+  color: #ff7185;
+}
+@media screen {
+  .digital-ticket {
+    box-shadow: 0 14px 36px #0003;
+    border: 0;
+  }
+  .ticket-content {
+    background: #f7f4ee;
+    color: #16171b;
+    border-top: none;
+    position: relative;
+    padding: 24px;
+  }
+  .ticket-content::before,
+  .ticket-content::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    top: -11px;
+    background: var(--bg);
+  }
+  .ticket-content::after {
+    right: -11px;
+  }
+  .ticket-content::before {
+    left: -11px;
+  }
+  .ticket-information dt {
+    color: #903347;
+    font-size: 11px;
+  }
+  .ticket-code {
+    border-color: #afa99f;
+    color: #423e3b;
+  }
+  .ticket-code img {
+    background: white;
+    box-shadow: 0 0 0 1px #0c0d0e12;
+  }
+  .ticket-code p:empty {
+    display: none;
+  }
+  .ticket-information dl > div:nth-child(3) dd {
+    font-size: 17px;
+  }
+  .ticket-information dl > div:last-child dd {
+    font-family: ui-monospace, monospace;
+    font-size: 14px;
+  }
+}
+@media (min-width: 961px) {
+  .checkout-grid {
+    gap: 24px;
+  }
+  .checkout-form > .button {
+    justify-self: stretch;
+  }
+  .checkout-form,
+  .checkout-summary {
+    font-size: 16px;
+  }
+  .flow-card {
+    padding: 24px;
+  }
+}
+@media screen and (max-width: 760px) {
+  .ticket-content {
+    padding: 16px 15px 12px;
+    gap: 11px;
+  }
+  .ticket-information dl {
+    gap: 11px 8px;
+  }
+  .ticket-information dd {
+    margin-top: 2px;
+  }
+  .ticket-banner {
+    min-height: 115px;
+  }
+  .ticket-code {
+    padding: 11px 0 0;
+  }
+  .ticket-code img {
+    width: 124px;
+  }
+  .ticket-list > a {
+    gap: 10px;
+    padding: 12px;
+    grid-template-columns: 48px minmax(0, 1fr) 18px;
+  }
+  .ticket-list-icon img {
+    width: 48px;
+    height: 71px;
+  }
+  .ticket-list p {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .payment-options label,
+  .flow-card {
+    transition:
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+  .ticket-list a > svg {
+    transition: transform 0.2s;
+  }
+  .ticket-list a:hover > svg {
+    transform: translateX(3px);
+  }
+  .digital-ticket {
+    animation: issue 0.32s cubic-bezier(0.18, 0.82, 0.27, 1);
+  }
+  @keyframes issue {
+    from {
+      opacity: 0.3;
+      transform: translateY(10px);
+    }
+  }
+}
+.ticket-list-icon > * {
+  grid-area: 1/1;
+}
+.ticket-list-icon img {
+  position: relative;
+}

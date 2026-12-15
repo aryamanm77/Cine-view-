@@ -1,4 +1,4 @@
-import"./three-webgl-Cc-gXPYr.js";import{m as R,O as A,i as E,j as S,au as f,bG as T,q as h,b as g,H as v,ay as B,d6 as F,C as b,g as d,bE as U,c6 as D,k as y,d as N,n as O,bW as z,bV as I,bU as L,bT as Q,bS as G,bR as V,bQ as H}from"./three-core-CyEelC39.js";const _={name:"CopyShader",uniforms:{tDiffuse:{value:null},opacity:{value:1}},vertexShader:`
+import"./three-webgl-L1Cl5QQB.js";import{m as R,O as A,i as E,j as S,au as f,bG as T,o as h,b as g,H as v,ay as B,d6 as F,C as b,g as d,bE as U,c6 as D,k as y,d as N,n as O,bW as z,bV as I,bU as L,bT as Q,bS as G,bR as V,bQ as H}from"./three-core-BjAzSJNJ.js";const _={name:"CopyShader",uniforms:{tDiffuse:{value:null},opacity:{value:1}},vertexShader:`
 
 		varying vec2 vUv;
 

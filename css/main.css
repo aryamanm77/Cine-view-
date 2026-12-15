@@ -2215,3 +2215,237 @@ body:has(dialog[open]) {
     transition: translate 190ms var(--settle);
   }
 }
+
+/* Film controls share a bookmark across the collection and title view. */
+.poster-card {
+  position: relative;
+}
+.film-nav,
+.save-film,
+.lineup-tabs [data-status='saved'] {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.film-nav {
+  justify-content: space-between;
+  padding-block: 4px;
+}
+.save-film {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9px;
+  background: #090a10d9;
+  color: white;
+  border: 1px solid #ffffff45;
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: 0 2px 10px #0003;
+}
+.poster-card .save-film {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+}
+.film-nav .save-film {
+  padding-inline: 15px;
+}
+.save-film svg,
+.lineup-tabs [data-status='saved'] svg {
+  width: 19px;
+  height: 21px;
+}
+.save-film[aria-pressed='true'] {
+  background: #f6f5ef;
+  color: #16161b;
+  border-color: #fff;
+}
+.save-film[aria-pressed='true'] svg,
+.has-saved svg {
+  fill: currentColor;
+}
+.has-saved svg {
+  color: #ff526a;
+}
+.save-notice:not(:empty) {
+  position: fixed;
+  z-index: 60;
+  bottom: calc(90px + env(safe-area-inset-bottom));
+  width: max-content;
+  max-width: 92vw;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #f6f6f8;
+  color: #17181e;
+  box-shadow: 0 8px 28px #0005;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  pointer-events: none;
+}
+.lineup-tabs [data-status='saved'] {
+  min-width: 44px;
+  justify-content: center;
+}
+.lineup-tabs .has-saved svg {
+  width: 18px;
+}
+.empty-state > svg {
+  width: 36px;
+  height: 36px;
+  color: #ff667b;
+  margin-bottom: 14px;
+}
+.empty-state button {
+  margin-top: 20px;
+}
+@media (min-width: 761px) {
+  .slide-name {
+    align-items: center;
+    gap: 8px;
+  }
+  .slide-name img {
+    border-radius: 4px;
+    object-fit: cover;
+    background: #211d1f;
+  }
+  .hero-dot:not([aria-pressed='true']):not(:hover) img {
+    opacity: 0.72;
+  }
+  .hero-dot {
+    min-height: 62px;
+    width: clamp(146px, 15vw, 215px);
+  }
+  .hero-copy .hero-preview {
+    gap: 9px;
+    font-size: 15px;
+  }
+  .hero-copy .hero-preview svg:first-child {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (min-width: 861px) and (max-width: 1149px) {
+  .section-heading {
+    flex-wrap: wrap;
+  }
+  .lineup-tabs {
+    gap: 20px;
+  }
+}
+@media (max-width: 760px) {
+  .lineup-tabs [data-status='saved'] span {
+    display: none;
+  }
+  .lineup-tabs {
+    gap: clamp(2px, 1.2vw, 9px);
+  }
+  .section-heading {
+    column-gap: 4px;
+  }
+  .poster-card .save-film {
+    top: 5px;
+    right: 5px;
+  }
+}
+@media (max-width: 369px) {
+  .lineup-tabs button {
+    font-size: clamp(12px, 3.8vw, 14px);
+  }
+  .lineup-tabs {
+    gap: 2px;
+  }
+}
+.city-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #15161c;
+  box-shadow: 0 -24px #15161c;
+}
+.city-picker [aria-pressed='true']::before {
+  content: '✓';
+  margin-right: 4px;
+}
+.city-picker::backdrop {
+  background: #02040ac9;
+}
+.venue-browser[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+.venue-list a {
+  flex-shrink: 0;
+}
+.venue-list > div {
+  column-gap: 10px;
+}
+.date-list button {
+  position: relative;
+}
+.showtime {
+  font-weight: 650;
+}
+@media (max-width: 600px) {
+  .city-picker {
+    margin: auto auto 0;
+    max-width: none;
+    width: 100%;
+    max-height: 90dvh;
+    border-radius: 18px 18px 0 0;
+    padding: 14px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .city-head {
+    margin-bottom: 10px;
+  }
+  .film-nav .save-film {
+    padding-inline: 10px;
+  }
+}
+@media (hover: hover) {
+  .save-film:hover {
+    background: white;
+    color: #111217;
+  }
+  .venue-list > div:hover {
+    background: #ffffff06;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film-overview,
+  .flow h1,
+  .ticket-list,
+  .lineup > h1 {
+    animation: panel-in 0.22s ease-out;
+  }
+  .save-film,
+  .showtime,
+  .date-list button,
+  .city-picker button {
+    transition:
+      transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 0.15s,
+      color 0.15s;
+  }
+  :is(.save-film, .showtime, .date-list button, .city-picker button):active {
+    transform: scale(0.95);
+  }
+  .save-film[aria-pressed='true']:focus svg {
+    animation: marked 0.32s ease-out;
+  }
+  @keyframes marked {
+    40% {
+      transform: scale(1.22) translateY(-2px);
+    }
+  }
+  .city-picker[open] {
+    animation: panel-in 0.22s cubic-bezier(0.22, 0.8, 0.2, 1);
+  }
+  @keyframes panel-in {
+    from {
+      transform: translateY(16px);
+      opacity: 0.6;
+    }
+  }
+}

@@ -293,13 +293,10 @@ body[data-page='booking'] .site-footer {
   background: var(--bg);
   z-index: 4;
 }
-#loading-spinner {
-  height: 22px;
-  width: 22px;
-  border: 3px solid var(--line);
-  border-right-color: var(--red);
-  border-radius: 50%;
-  animation: rotate 1s infinite linear;
+#loading-spinner svg {
+  width: 38px;
+  height: 38px;
+  color: #ff667b;
 }
 @keyframes rotate {
   to {
@@ -1539,4 +1536,147 @@ body.theatre-expanded {
   .seat-chip:last-child {
     animation: arrive 190ms var(--settle) both;
   }
+}
+
+/* Shared by the numbered picker and the no-WebGL booking form. */
+.is-unsupported #find-seat,
+.is-unsupported #choose-seat-number,
+.is-unsupported #row-directory {
+  display: none !important;
+}
+#load-bar {
+  width: min(220px, 80%);
+  height: 5px;
+  accent-color: var(--red);
+}
+.finder-mode,
+.party-fields,
+.group-choice,
+.group-actions {
+  display: grid;
+  align-items: center;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.finder-mode {
+  border-bottom: 1px solid var(--line);
+  margin-block: 6px 12px;
+}
+.finder-mode button,
+.group-results button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 4px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: clamp(13px, 3.35vw, 15px);
+  background: #292a34;
+}
+.finder-mode button {
+  background: transparent;
+  color: var(--muted);
+  border-radius: 0;
+}
+.finder-mode button[aria-pressed='true'] {
+  color: white;
+  box-shadow: inset 0 -2px var(--red);
+}
+.finder-mode button[aria-pressed='true'] svg {
+  color: #ff6878;
+}
+.finder-mode svg,
+.group-results svg {
+  width: 18px;
+}
+.party-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr);
+}
+.party-fields label {
+  min-width: 0;
+  text-align: left;
+  font-size: 13px;
+  color: #d0d2da;
+}
+.group-choice {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  text-align: center;
+  margin-block: 14px;
+  padding: 12px 0;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.group-choice button {
+  background: transparent;
+}
+.group-choice button:disabled {
+  opacity: 0.32;
+}
+#party-result {
+  font-size: 14px;
+}
+#party-result strong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 10px;
+}
+#party-result span {
+  color: var(--tier);
+  box-shadow: inset 0 -3px var(--tier);
+  background: color-mix(in srgb, var(--tier) 14%, transparent);
+  border-radius: 8px 8px 4px 4px;
+  min-width: 36px;
+  padding: 9px 3px;
+}
+#party-add {
+  background: #91ebd2;
+  color: #072c25;
+}
+#party-preview[hidden] + #party-add {
+  grid-column: 1/-1;
+}
+#party-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 10px;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (hover: hover) {
+  .finder-mode button:hover,
+  .group-results button:enabled:hover {
+    filter: brightness(1.18);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .group-results button:active,
+  .finder-mode button:active {
+    transform: scale(0.97);
+  }
+  #party-result strong {
+    animation: raise-seats 0.2s ease-out;
+  }
+  @keyframes raise-seats {
+    from {
+      opacity: 0.4;
+      transform: translateY(4px);
+    }
+  }
+}
+
+.group-results {
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+#party-add {
+  min-height: 48px;
+  box-shadow: inset 0 -2px #17594444;
+}
+#party-note {
+  margin-bottom: 0;
 }

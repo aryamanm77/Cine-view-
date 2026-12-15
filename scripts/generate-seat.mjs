@@ -79,6 +79,18 @@ const scene = new T.Scene();
 for (const [name, geometries] of parts) {
   const material = new T.MeshStandardMaterial({ name });
   const mesh = new T.Mesh(mergeVertices(mergeGeometries(geometries)), material);
+  // Keep positions and indices exact for picking. Normalised 16-bit surface
+  // attributes are supported natively by GLTFLoader and WebGL 2.
+  const geo = mesh.geometry;
+  const { normal, uv } = geo.attributes;
+  const packedNormals = new T.Int16BufferAttribute(new Int16Array(normal.count * 3), 3, true);
+  const packedUV = new T.Uint16BufferAttribute(new Uint16Array(uv.count * 2), 2, true);
+  for (let i = 0; i < normal.count; i++) {
+    packedNormals.setXYZ(i, normal.getX(i), normal.getY(i), normal.getZ(i));
+    packedUV.setXY(i, T.MathUtils.clamp(uv.getX(i), 0, 1), T.MathUtils.clamp(uv.getY(i), 0, 1));
+  }
+  geo.setAttribute('normal', packedNormals);
+  geo.setAttribute('uv', packedUV);
   mesh.name = name;
   scene.add(mesh);
 }

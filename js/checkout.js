@@ -23,13 +23,13 @@ main.innerHTML = `<section class="shell flow">
       ? `
     <div class="checkout-grid">
       <form id="checkout-form" class="checkout-form">
-        <section class="flow-card"><h2>Contact details</h2><p>Your name appears on the ticket. We’ll save your email with this demo booking.</p>
+        <section class="flow-card"><h2>${icon('users')} Contact details</h2><p>Your name appears on the ticket. We’ll save your email with this demo booking.</p>
           <div class="form-fields">
             <label>Full name<input name="customerName" autocomplete="name" required maxlength="65" placeholder="Your full name"></label>
             <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com"></label>
           </div>
         </section>
-        <section class="flow-card"><h2>Payment method</h2><p class="demo-note">${icon('lock-keyhole')} Demo only. No charge or payment details required.</p>
+        <section class="flow-card"><h2>${icon('wallet')} Payment method</h2><p class="demo-note">${icon('lock-keyhole')} Demo only. No charge or payment details required.</p>
           <fieldset class="payment-options"><legend>Choose an option</legend>
             <label><input type="radio" name="payment" value="Demo card" checked> ${icon('credit-card')} Demo card</label>
             <label><input type="radio" name="payment" value="Demo wallet"> ${icon('wallet')} Demo wallet</label>
@@ -46,7 +46,7 @@ main.innerHTML = `<section class="shell flow">
         <div class="checkout-total"><strong>Total</strong><strong>${money(total)}</strong></div>
       </aside>
     </div>`
-      : `<div class="empty-state flow-empty"><h2>${unavailable ? 'Some seats are no longer available.' : 'Choose your seats first.'}</h2>
+      : `<div class="empty-state flow-empty">${icon('armchair')}<h2>${unavailable ? 'Some seats are no longer available.' : 'Choose your seats first.'}</h2>
       <p>${unavailable ? 'Availability changed for this show. Return to the auditorium to find seats.' : 'Your show and seat details will appear here after selection.'}</p>
       <a class="button button-primary" href="${bookingUrl}">Choose seats ${icon('arrow-right')}</a>
     </div>`
@@ -54,10 +54,11 @@ main.innerHTML = `<section class="shell flow">
 </section>`;
 icons();
 
+let pending = false;
 const form = document.querySelector('#checkout-form');
 // Recheck an open checkout if a second tab books the same show.
 function reconcile() {
-  if (!form) return;
+  if (!form || pending) return;
   const current = inventory(show);
   const taken = ids.filter((id) => current.get(id) !== 'available');
   const validDraft = getDraft();
@@ -73,11 +74,16 @@ window.addEventListener('storage', (event) => {
   if (!event.key || event.key === 'cineview.bookings.v1') reconcile();
 });
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted) reconcile();
+  if (event.persisted) {
+    pending = false;
+    form?.removeAttribute('aria-busy');
+    reconcile();
+  }
 });
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const submit = document.querySelector('#pay');
+  if (pending || submit.disabled) return;
   const feedback = document.querySelector('#checkout-message');
   const fields = new FormData(form);
   const name = fields.get('customerName').trim();
@@ -87,7 +93,9 @@ form?.addEventListener('submit', async (event) => {
     return;
   }
   submit.disabled = true;
-  feedback.textContent = '';
+  pending = true;
+  form.setAttribute('aria-busy', 'true');
+  feedback.textContent = 'Saving your ticket…';
   try {
     const booking = await confirmBooking(
       show,
@@ -97,10 +105,13 @@ form?.addEventListener('submit', async (event) => {
     );
     location.href = `./ticket.html?id=${encodeURIComponent(booking.id)}`;
   } catch (error) {
+    pending = false;
+    form.removeAttribute('aria-busy');
+    reconcile();
+    if (submit.disabled) return;
     feedback.textContent =
       error.name === 'QuotaExceededError' || error.name === 'SecurityError'
         ? 'CineView could not save the ticket in this browser. Check that site storage is available.'
         : error.message;
-    submit.disabled = false;
   }
 });

@@ -69,7 +69,11 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     aoMapIntensity: 0.8,
     roughness: 0.98,
   });
-  const fabric = pbr(0xffffff, {
+  const fabric = new T.MeshPhysicalMaterial({
+    color: 0xffffff,
+    sheen: 0,
+    sheenRoughness: 0.83,
+    sheenColor: 0xb08c81,
     vertexColors: true,
     map: textures['fabric-albedo'],
     normalMap: textures['fabric-normal'],
@@ -111,7 +115,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     ctx.scale(1, 1.66);
     const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 47);
     light.addColorStop(0, 'rgba(255,177,91,.65)');
-    light.addColorStop(0.28, 'rgba(242,135,76,.36)');
+    light.addColorStop(0.28, 'rgba(255,160,87,.44)');
     light.addColorStop(0.72, 'rgba(255,167,108,.12)');
     light.addColorStop(1, 'rgba(255,146,77,0)');
     ctx.fillStyle = light;
@@ -124,7 +128,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     blending: T.AdditiveBlending,
     color: 0xffce98,
   });
-  const glowGeometry = new T.PlaneGeometry(1.86, 4.05);
+  const glowGeometry = new T.PlaneGeometry(2.05, 4.32);
 
   // Opaque architectural finishes share one physically based shader.
   const solids = new Set([charcoal, timberEdge, frame, doorMaterial, ceilingMaterial]);
@@ -136,6 +140,13 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
   scene.add(roof);
   function box(material, w, h, d, x, y, z, { angle = 0, ceiling = false, tiled = false } = {}) {
     let geometry = new T.BoxGeometry(w, h, d);
+    if (material === carpet) {
+      // All carpet volumes sit on the foundation. Their undersides are
+      // invisible from every permitted camera and cast no shadows.
+      const indices = geometry.index.array;
+      geometry.setIndex([...indices.slice(0, 18), ...indices.slice(24)]);
+      geometry.clearGroups();
+    }
     if (tiled) {
       const uv = geometry.getAttribute('uv');
       const normals = geometry.getAttribute('normal');
@@ -245,6 +256,14 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
       box(timber, 0.19, height, 0.089, sign * (side - 0.191), lower + height / 2, z - 0.85);
       box(timber, 0.185, 0.105, 1.75, sign * (side - 0.18), lower + 0.015, z);
       box(lowLight, 0.016, 0.013, 1.55, sign * (side - 0.284), lower + 0.082, z);
+      // Break up broad wall panels with fabric-wrapped ribs and a recessed
+      // amber cove. Keep light sources clear of speaker and exit apertures.
+      box(timberEdge, 0.18, 0.1, 1.85, sign * (side - 0.18), 7.16, z);
+      box(lowLight, 0.012, 0.024, 1.82, sign * (side - 0.275), 7.13, z);
+      if (column % 3 === 0) {
+        for (const offset of [-0.48, -0.24, 0, 0.24, 0.48])
+          box(timber, 0.058, height - 0.26, 0.033, sign * (side - 0.235), lower + height / 2, z + offset);
+      }
       if (column % 3 === 1) {
         const base = Math.max(2.06, lower + 1.4);
         box(frame, 0.28, 0.73, 0.27, sign * (side - 0.25), base, z);
@@ -503,13 +522,25 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     focus: 0xffffff,
     hover: 0xffe3a4,
   };
-  let dimmed = false;
+  let dimmed = false,
+    audience = false;
+  let lastStatuses, lastSelected, lastHovered, lastFocus;
   function updateIndicators(statuses, selected, hovered, focus) {
+    lastStatuses = statuses;
+    lastSelected = selected;
+    lastHovered = hovered;
+    lastFocus = focus;
     let active = 0;
     for (let i = 0; i < seats.length; i++) {
       const { id, x, y, z, tier } = seats[i];
       const accent = focus === id ? 'focus' : selected.has(id) ? 'selected' : hovered === id ? 'hover' : '';
-      const cloth = selected.has(id) ? 0x00967a : focus === id ? 0xe5d5ad : upholstery[tier];
+      const cloth = audience
+        ? upholstery[tier]
+        : selected.has(id)
+          ? 0x00967a
+          : focus === id
+            ? 0xe5d5ad
+            : upholstery[tier];
       seatInstances.setColor(i, cloth);
       markers.setColorAt(i, color.set(ledColors[accent || statuses.get(id)] ?? tiers[tier].color));
       // A short mint bar floats just above the selected chair back.
@@ -524,11 +555,16 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     accents.instanceMatrix.needsUpdate = true;
   }
   function setLighting(lightsOff, lowQuality, fullLighting) {
+    const sheen = fullLighting ? 0.16 : 0;
+    if (fabric.sheen !== sheen) {
+      fabric.sheen = sheen;
+      fabric.needsUpdate = true;
+    }
     for (const sconce of sconces) sconce.visible = !lightsOff && fullLighting;
     practical.color.setRGB(...(lightsOff ? [0.045, 0.027, 0.013] : [2.4, 1.48, 0.72]));
     practicalGlow.opacity = lightsOff ? 0 : fullLighting ? 0.65 : 1;
     spillMaterial.opacity = lightsOff ? 0.06 : 0.36;
-    ambient.intensity = lightsOff ? 0.11 : 1.3;
+    ambient.intensity = lightsOff ? 0.12 : 1.42;
     fill.intensity = lightsOff ? 0 : lowQuality ? 1.25 : 1.05;
     rearFill.intensity = lightsOff ? 0 : 0.76;
     // Keep the screen, exit signs and a faint path along the stairs visible.
@@ -547,8 +583,20 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     cancelLoading() {
       closed = true;
     },
-    setAudienceView(seated) {
-      markers.visible = accents.visible = !seated && !dimmed;
+    setAudienceView(seated, camera) {
+      if (seated !== audience) {
+        audience = seated;
+        if (lastStatuses) updateIndicators(lastStatuses, lastSelected, lastHovered, lastFocus);
+      }
+      // Back-facing plates cannot contribute when above the ceiling looking down.
+      const normalZ = Math.cos(0.164),
+        normalY = -Math.sin(0.164);
+      plates.visible =
+        normalZ * (camera.position.z - (room.first - 0.16 + 0.353)) +
+          normalY * (camera.position.y - (seatRows[11][0].y + 0.995)) >
+        0;
+      markers.visible = !seated && !dimmed;
+      accents.visible = markers.visible && accents.count > 0;
     },
     fill,
     seatInstances,

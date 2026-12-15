@@ -66,6 +66,7 @@ export async function createTheatre({
     effectsRequest = null,
     pointer = null,
     projection = null;
+  let previousStatus, previousFocus, previousHover, previousSelection;
   let runUntil = 0,
     lastTime = 0,
     sample = null,
@@ -165,7 +166,7 @@ export async function createTheatre({
     frame = 0;
     if (lost || disposed || !visible() || !layout) return;
     const continuous = controller.update(now) || now < runUntil || sample || projection?.needsFrames;
-    layout.setAudienceView(controller.mode === 'seat');
+    layout.setAudienceView(controller.mode === 'seat', controller.camera);
     layout.roof.visible = controller.camera.position.y < 8.23;
     layout.seatInstances.update(
       controller.camera,
@@ -324,7 +325,15 @@ export async function createTheatre({
     destroy,
     setLightsOff,
     updateIndicators(status, selected, hovered, focus) {
-      labels.sync(selected, focus, status);
+      // Moving the tooltip across the same chair has no scene-side effects.
+      const selection = [...selected].join('|');
+      const changed = previousStatus !== status || previousFocus !== focus || selection !== previousSelection;
+      if (!changed && previousHover === hovered) return;
+      if (changed) labels.sync(selected, focus, status);
+      previousStatus = status;
+      previousFocus = focus;
+      previousSelection = selection;
+      previousHover = hovered;
       layout.updateIndicators(status, selected, hovered, focus);
       invalidate();
     },

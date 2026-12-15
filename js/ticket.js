@@ -1,6 +1,5 @@
 import { ticketCalendar } from './calendar.js';
 import '../css/checkout.css';
-import QRCode from 'qrcode';
 import { dateLabel, findFilm, films, formatTime, money } from './data.js';
 import { getBookings } from './booking-store.js';
 import { cover, chrome, esc, icon, icons } from './ui.js';
@@ -17,6 +16,18 @@ window.addEventListener('pageshow', (event) => {
 const totalFor = (item) => money(item.total, /^[A-Z]{3}$/.test(item.currency) ? item.currency : 'USD');
 const ticketDate = (item) =>
   dateLabel(item.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+function filmOf(item) {
+  const key = typeof item.showKey === 'string' ? item.showKey.split('|')[0] : undefined;
+  return findFilm(item.filmId ?? key) ?? films.find((entry) => entry.title === item.film);
+}
+function historyRow(item) {
+  const film = filmOf(item);
+  return `<a href="./ticket.html?id=${encodeURIComponent(item.id)}">
+    <span class="ticket-list-icon">${icon('ticket')}${film ? `<img width="58" height="82" loading="lazy" src="${cover(film)}" alt="">` : ''}</span>
+    <div><h2>${esc(item.film)}</h2><p>${ticketDate(item)} · ${formatTime(item.time)}</p>
+      <p>${item.theatre ? esc(item.theatre) + ' · ' : ''}Seats ${esc(item.seats.join(', '))}</p></div>${icon('arrow-right')}
+  </a>`;
+}
 if (booking) {
   renderTicket(booking);
 } else {
@@ -26,16 +37,15 @@ if (booking) {
     ${requested ? '<p class="flow-message" role="status">That booking could not be found in this browser.</p>' : ''}
     ${
       bookings.length
-        ? `<div class="ticket-list">${bookings.map((item) => `<a href="./ticket.html?id=${encodeURIComponent(item.id)}"><span class="ticket-list-icon">${icon('ticket')}</span><div><h2>${esc(item.film)}</h2><p>${ticketDate(item)} · ${formatTime(item.time)} · Seats ${esc(item.seats.join(', '))}</p></div>${icon('arrow-right')}</a>`).join('')}</div>`
-        : `<div class="empty-state flow-empty"><h2>No tickets yet</h2><p>Tickets booked in this browser will appear here.</p><a class="button button-primary" href="./movies.html">Find a movie ${icon('arrow-right')}</a></div>`
+        ? `<div class="ticket-list">${bookings.map(historyRow).join('')}</div>`
+        : `<div class="empty-state flow-empty">${icon('ticket')}<h2>No tickets yet</h2><p>Tickets booked in this browser will appear here.</p><a class="button button-primary" href="./movies.html">Find a movie ${icon('arrow-right')}</a></div>`
     }
   </section>`;
 }
 icons();
 
 async function renderTicket(item) {
-  const film =
-    findFilm(item.filmId ?? item.showKey?.split('|')[0]) ?? films.find((entry) => entry.title === item.film);
+  const film = filmOf(item);
   main.innerHTML = `<section class="shell flow ticket-flow">
     <a href="./ticket.html" class="back-link">${icon('arrow-left')} My tickets</a>
     <p class="eyebrow"><span></span> BOOKING CONFIRMED</p><h1 class="display">Your ticket</h1>
@@ -63,6 +73,9 @@ async function renderTicket(item) {
   if (calendar) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }));
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) URL.revokeObjectURL(link.href);
+    });
     link.download = 'CineView-' + item.id + '.ics';
     link.className = 'button button-outline';
     link.innerHTML = icon('calendar-days') + ' Add to calendar';
@@ -72,6 +85,7 @@ async function renderTicket(item) {
   const print = document.querySelector('#print');
   const qr = document.querySelector('#qr');
   try {
+    const { default: QRCode } = await import('qrcode');
     qr.src = await QRCode.toDataURL(item.id, { width: 360, margin: 3, errorCorrectionLevel: 'M' });
     await qr.decode();
     qr.hidden = false;
@@ -139,7 +153,10 @@ function saveTicket(item, qr) {
   ctx.textAlign = 'center';
   ctx.fillText(item.id, 807, 696);
   canvas.toBlob((blob) => {
-    if (!blob) return;
+    if (!blob) {
+      document.querySelector('#qr-message').textContent = 'Could not save the image. Try Print ticket.';
+      return;
+    }
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

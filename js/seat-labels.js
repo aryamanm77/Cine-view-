@@ -123,12 +123,17 @@ export function seatLabels(holder) {
     );
     for (const p of points) {
       const { x, y, node } = p;
-      const below = y < 38;
-      const center = y + (below ? 17 : -17);
-      const overlap =
+      // Fit an adjacent label on the opposite side of its anchor before
+      // reducing it to a dot. Never place it over a different seat pin.
+      const blocked = (center) =>
+        center < 13 ||
+        center > height - 13 ||
         placed.some((q) => Math.abs(q.x - x) < 37 && Math.abs(q.center - center) < 27) ||
-        points.some((q) => q !== p && Math.abs(q.x - x) < 23 && Math.abs(q.y - center) < 17);
-      const dot = overlap && !node.classList.contains('focus');
+        points.some((q) => q !== p && Math.abs(q.x - x) < 20 && Math.abs(q.y - center) < 16);
+      const aboveBlocked = blocked(y - 17);
+      const below = aboveBlocked && (y < 30 || !blocked(y + 17));
+      const center = y + (below ? 17 : -17);
+      const dot = aboveBlocked && !below && !node.classList.contains('focus');
       node.classList.toggle('dot', dot);
       if (!dot) placed.push({ x, center });
       node.style.left = x + 'px';

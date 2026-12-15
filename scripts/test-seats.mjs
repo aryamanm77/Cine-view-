@@ -61,6 +61,29 @@ try {
     count++;
   }
   assert.equal(seats.length, 168);
+  const { adjacentSeats } = await server.ssrLoadModule('/js/seat-groups.js');
+  const free = new Map(seats.map((s) => [s.id, 'available']));
+  for (const [count, windows] of [
+    [2, 11],
+    [3, 8],
+    [4, 5],
+    [5, 2],
+    [6, 1],
+  ]) {
+    const matches = adjacentSeats(free, new Set(), count);
+    assert.equal(matches.length, 12 * windows);
+    for (const group of matches) {
+      assert.equal(group.length, count);
+      assert.ok(group.every((s, i) => s.row === group[0].row && (!i || Math.abs(s.x - group[i - 1].x) < 1)));
+    }
+  }
+  free.set('F8', 'booked').set('G7', 'reserved');
+  assert.deepEqual(
+    adjacentSeats(free, new Set(['E6']), 6, 'Gold').map((group) => group[0].id),
+    ['H5'],
+  );
+  assert.deepEqual(adjacentSeats(free, new Set(), 7), []);
+
   for (const seat of seats) {
     const { angle, distance } = sightline(seat);
     const eye = new T.Vector3(seat.x, seat.y + 1.193, seat.z - 0.074);
