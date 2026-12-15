@@ -16,7 +16,8 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
   let state = 'off';
   let muted = true;
   let element;
-  let nativeVideo;
+  let nativeVideo, videoCallback;
+  const events = new AbortController();
   let mediaMaterial;
   let mediaScene;
   let css;
@@ -35,17 +36,21 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
     const texture = new T.VideoTexture(nativeVideo);
     texture.colorSpace = T.SRGBColorSpace;
     mediaMaterial = new T.MeshBasicMaterial({ map: texture });
-    nativeVideo.addEventListener('loadedmetadata', () => {
-      const aspect = nativeVideo.videoWidth / nativeVideo.videoHeight;
-      texture.repeat.y = Math.min(1, aspect / scopedRatio);
-      texture.offset.y = (1 - texture.repeat.y) / 2;
-    });
-    nativeVideo.addEventListener('error', fail);
+    nativeVideo.addEventListener(
+      'loadedmetadata',
+      () => {
+        const aspect = nativeVideo.videoWidth / nativeVideo.videoHeight;
+        texture.repeat.y = Math.min(1, aspect / scopedRatio);
+        texture.offset.y = (1 - texture.repeat.y) / 2;
+      },
+      { signal: events.signal },
+    );
+    nativeVideo.addEventListener('error', fail, { signal: events.signal });
     const nextFrame = () => {
       if (!nativeVideo.paused) invalidate();
-      nativeVideo.requestVideoFrameCallback?.(nextFrame);
+      videoCallback = nativeVideo.requestVideoFrameCallback?.(nextFrame);
     };
-    nativeVideo.requestVideoFrameCallback?.(nextFrame);
+    videoCallback = nativeVideo.requestVideoFrameCallback?.(nextFrame);
   } else {
     // Write transparent black at the screen's own depth. The iframe stays on
     // the publisher's origin and the theatre still occludes it in the usual way.
@@ -152,6 +157,7 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
       clearTimeout(startTimer);
       clearInterval(connectTimer);
       nativeVideo?.pause();
+      if (nativeVideo) nativeVideo.muted = true;
       muted = true;
       host?.replaceChildren();
       element = null;
@@ -180,6 +186,11 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
       return allowed;
     },
     toggleSound() {
+      if (nativeVideo && state === 'playing') {
+        nativeVideo.muted = muted = !muted;
+        updateState(state);
+        return;
+      }
       if (!element || state !== 'playing') return;
       muted = !muted;
       send({ event: 'command', func: muted ? 'mute' : 'unMute', args: [] });
@@ -200,6 +211,8 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
     dispose() {
       available = false;
       sync();
+      events.abort();
+      if (videoCallback !== undefined) nativeVideo.cancelVideoFrameCallback(videoCallback);
       observer.disconnect();
       document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('message', handlePlayer);

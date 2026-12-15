@@ -1,48 +1,64 @@
 import * as T from 'three';
 import { seats } from './seats.js';
 
-// A single atlas and one draw for the number plates across all twelve rows.
-// Align the plates to the rear shell's rake in generate-seat.mjs.
+// The plate is two adjoining pieces. Reuse twelve row letters and fourteen
+// numbers instead of keeping 168 labels and transparent padding on the GPU.
 export function numberPlates() {
   const atlas = document.createElement('canvas');
-  atlas.width = atlas.height = 1024;
+  const width = 48,
+    height = 64;
+  atlas.width = 8 * width;
+  atlas.height = 4 * height;
   const pen = atlas.getContext('2d');
-  const plate = (...args) => (pen.roundRect ? pen.roundRect(...args) : pen.rect(...args.slice(0, 4)));
   pen.font = 'bold 33px sans-serif';
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
+  const plate = (x, y, w, h, radius) =>
+    pen.roundRect ? pen.roundRect(x, y, w, h, radius) : pen.rect(x, y, w, h);
+  for (let index = 0; index < 26; index++) {
+    const letter = index < 12;
+    pen.save();
+    pen.translate((index % 8) * width, Math.floor(index / 8) * height);
+    pen.beginPath();
+    pen.rect(0, 0, width, height);
+    pen.clip();
+    pen.fillStyle = '#b39c78';
+    pen.beginPath();
+    plate(letter ? 3 : -45, 7, 90, 50, 8);
+    pen.fill();
+    pen.fillStyle = '#201e1c';
+    pen.beginPath();
+    plate(letter ? 5 : -43, 9, 86, 46, 6);
+    pen.fill();
+    pen.fillStyle = '#fff2d5';
+    pen.fillText(letter ? String.fromCharCode(65 + index) : String(index - 11), letter ? 30 : 19, 33, 36);
+    pen.restore();
+  }
   const position = [],
     uv = [],
     faces = [];
-  const tilt = 0.164;
-  const c = Math.cos(tilt),
-    s = Math.sin(tilt);
-  seats.forEach(({ x, y, z, id, row, col }, i) => {
-    const left = col * 72,
-      top = row * 80;
-    pen.fillStyle = '#a28e74';
-    pen.beginPath();
-    plate(left + 2, top + 15, 68, 48, 8);
-    pen.fill();
-    pen.fillStyle = '#252321';
-    pen.beginPath();
-    plate(left + 4, top + 17, 64, 44, 6);
-    pen.fill();
-    pen.fillStyle = '#fff2d5';
-    pen.fillText(id, left + 36, top + 40, 56);
-    for (const [u, v] of [
-      [0, 0],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-    ]) {
-      const dy = (0.5 - v) * 0.139;
-      position.push(x + (u - 0.5) * 0.146, y + 0.995 + c * dy, z + 0.353 + s * dy);
-      uv.push((left + u * 72) / 1024, 1 - (top + v * 80) / 1024);
+  const c = Math.cos(0.164),
+    s = Math.sin(0.164);
+  for (const { x, y, z, row, col } of seats) {
+    for (const half of [0, 1]) {
+      const idx = half === 0 ? row : col + 12;
+      const base = position.length / 3;
+      for (const [u, v] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        const dy = (0.5 - v) * 0.112;
+        position.push(x + (half + u - 1) * 0.082, y + 0.995 + c * dy, z + 0.353 + s * dy);
+        uv.push(
+          ((idx % 8) * width + 1 + u * (width - 2)) / atlas.width,
+          1 - (Math.floor(idx / 8) * height + v * height) / atlas.height,
+        );
+      }
+      faces.push(base, base + 2, base + 1, base, base + 3, base + 2);
     }
-    const base = i * 4;
-    faces.push(base, base + 2, base + 1, base, base + 3, base + 2);
-  });
+  }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3));
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
@@ -74,4 +90,22 @@ export function shadeChair(part) {
     values.fill(Math.round(255 * ao), i * 3, i * 3 + 3);
   }
   geo.setAttribute('color', new T.Uint8BufferAttribute(values, 3, true));
+}
+
+// Materials with the same BRDF can share a draw. Bake their linear tint
+// and soft edge falloff once, preserving the colour of each finish.
+export function tintPanel(geometry, color, ceiling) {
+  const { position, normal } = geometry.attributes;
+  const colors = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i++) {
+    const x = Math.abs(position.getX(i));
+    const z = position.getZ(i);
+    const edge = Math.min(1, x / 8.4);
+    const wash = ceiling ? 0.72 + 0.65 * edge : 0.89 + 0.12 * normal.getY(i);
+    const bounce = Math.max(0, (-z - 3) / 10);
+    colors[i * 3] = color.r * (wash + 0.26 * bounce);
+    colors[i * 3 + 1] = color.g * (wash + 0.27 * bounce);
+    colors[i * 3 + 2] = color.b * (wash + 0.37 * bounce);
+  }
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
 }

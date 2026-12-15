@@ -30,6 +30,14 @@ export default defineConfig({
   base: './',
   build: {
     rollupOptions: {
+      // Keep Three's stable runtime cacheable across UI and auditorium edits.
+      output: {
+        onlyExplicitManualChunks: true,
+        manualChunks(id) {
+          if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+          if (id.endsWith('/three/build/three.module.js')) return 'three-webgl';
+        },
+      },
       input: Object.fromEntries(pages.map((page) => [page, resolve(import.meta.dirname, `${page}.html`)])),
     },
   },

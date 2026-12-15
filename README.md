@@ -11,7 +11,7 @@ CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian 
 
 ## December 2026 upgrade
 
-See [the release report](RELEASE.md) and [the earlier rendering review](UPGRADE.md) for measured rendering costs, compatibility, testing and limits. The same six pages, demonstration checkout and browser storage keys are retained.
+See [the engineering report](ENGINEERING.md) and the earlier [release](RELEASE.md) and [rendering](UPGRADE.md) reviews for measured rendering costs, compatibility, testing and limits. The same six pages, demonstration checkout and browser storage keys are retained.
 
 - Search, genre, language and release tabs are reflected in the current catalogue URL. Use **Clear filters** to reset a search. The date is also retained when returning from seat selection.
 - The desktop booking panel lists each section, row range and price. The smaller layout uses a compact tier strip and scrollable selected seats. Each selected seat has a separate preview and remove action.
@@ -40,6 +40,8 @@ Deploy the contents of `dist/`, including its license notices, to a static HTTPS
 
 ## Auditorium and controls
 
+- **Find seat** groups rows A–L by section. Choose a row and use **Add seats** to select or deselect chairs, or **Preview seats** to compare sightlines without changing the total. The row and number dropdowns also support direct entry. Choose All rows to return to the sections.
+- A seated view shows the distance to the screen centre and the horizontal angle covered by the screen edges. This readout disappears in lights-off mode or when the viewport is too small.
 - Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom.
 - Tab to the canvas. Use the arrow keys to rotate, Shift plus arrow keys to pan, plus or minus to zoom and Home to reset.
 - Use the play control under the auditorium to start or stop the screen trailer. Trailers start muted. Use the speaker button while a trailer is playing to turn sound on or off. With reduced motion enabled, start playback using the play button. If a provider blocks playback, the screen reverts to the film artwork and the show summary offers the original trailer link.

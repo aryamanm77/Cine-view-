@@ -1,9 +1,5 @@
 import { seatLabels } from './seat-labels.js';
 import * as T from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildAuditorium } from './auditorium.js';
 import { cinemaCamera } from './camera.js';
 import { seatInteraction } from './seat-interaction.js';
@@ -67,8 +63,7 @@ export async function createTheatre({
   let layout = null,
     activeFilm = true,
     composer = null,
-    bloom = null,
-    output = null,
+    effectsRequest = null,
     pointer = null,
     projection = null;
   let runUntil = 0,
@@ -77,7 +72,22 @@ export async function createTheatre({
     statistics = null;
 
   const maxSize = context.getParameter(context.MAX_RENDERBUFFER_SIZE);
-  let effectsRatio = 0;
+  const events = new AbortController();
+  let viewportWidth = 0,
+    viewportHeight = 0;
+  let effectsFailed = false;
+  const visible = () => activeFilm && !document.hidden;
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        stopMeasurement();
+      } else invalidate();
+    },
+    { signal: events.signal },
+  );
   const observer = new ResizeObserver(() => {
     resize();
     invalidate();
@@ -85,32 +95,46 @@ export async function createTheatre({
   observer.observe(holder);
   function releaseEffects() {
     composer?.dispose();
-    bloom?.dispose();
-    output?.dispose();
-    composer = bloom = output = null;
+    composer = null;
   }
-  function resize() {
+  function prepareEffects() {
+    if (effectsFailed || composer || effectsRequest) return;
+    effectsRequest = import('./cinema-effects.js')
+      .then(({ createEffects }) => {
+        if (lost || disposed || !profiles[quality].bloom || projection?.embedded) return;
+        composer = createEffects(renderer, scene, controller.camera);
+        invalidate();
+      })
+      .catch((error) => {
+        effectsFailed = true;
+        console.warn('Ultra post-processing unavailable', error);
+      })
+      .finally(() => {
+        effectsRequest = null;
+      });
+  }
+  function resize(force = false) {
     const w = holder.clientWidth,
       h = holder.clientHeight;
     if (!w || !h) return;
     // Cap the drawing buffer on high-DPI and ultrawide displays.
     const pixels = quality === 'Ultra' ? 5200000 : 3400000;
     const resolution = Math.min(ratio, Math.sqrt(pixels / (w * h)), maxSize / Math.max(w, h));
-    if (resolution !== renderer.getPixelRatio()) renderer.setPixelRatio(resolution);
-    renderer.setSize(w, h, false);
+    if (!force && w === viewportWidth && h === viewportHeight && resolution === renderer.getPixelRatio())
+      return;
+    viewportWidth = w;
+    viewportHeight = h;
+    renderer.setDrawingBufferSize(w, h, resolution);
     controller.resize(w, h);
     projection?.resize(w, h);
-    if (composer) {
-      if (effectsRatio !== resolution) composer.setPixelRatio(resolution);
-      effectsRatio = resolution;
-      composer.setSize(w, h);
-    }
+    composer?.resize(w, h, resolution);
   }
   function applyQuality(value) {
     quality = value === 'Auto' ? auto : profiles[value] ? value : auto;
     const profile = profiles[quality];
+    effectsFailed = false;
     ratio = Math.min(devicePixelRatio || 1, profile.ratio);
-    layout.setLighting(lightsOff, quality === 'Low');
+    layout.setLighting(lightsOff, quality === 'Low', Boolean(profiles[quality].shadow));
     if (!profile.bloom && composer) releaseEffects();
     renderer.shadowMap.enabled = Boolean(profile.shadow);
     layout.fill.castShadow = Boolean(profile.shadow);
@@ -127,40 +151,34 @@ export async function createTheatre({
           invalidate();
         }
       });
-    if (profile.bloom && !composer) {
-      composer = new EffectComposer(renderer);
-      effectsRatio = renderer.getPixelRatio();
-      composer.addPass(new RenderPass(scene, controller.camera));
-      bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.19, 0.29, 1.12);
-      output = new OutputPass();
-      composer.addPass(bloom);
-      composer.addPass(output);
-    }
     framesSinceResize = 0;
     steadyFrames = [];
-    resize();
+    resize(true);
     invalidate();
   }
 
   function invalidate() {
-    if (!frame && !lost && !disposed && activeFilm && layout) frame = requestAnimationFrame(draw);
+    if (!frame && !lost && !disposed && visible() && layout) frame = requestAnimationFrame(draw);
   }
 
   function draw(now) {
     frame = 0;
-    if (lost || disposed || !activeFilm || !layout) return;
+    if (lost || disposed || !visible() || !layout) return;
     const continuous = controller.update(now) || now < runUntil || sample || projection?.needsFrames;
     layout.setAudienceView(controller.mode === 'seat');
     layout.roof.visible = controller.camera.position.y < 8.23;
     layout.seatInstances.update(
       controller.camera,
       quality,
-      holder.clientHeight,
+      // Low can run below one physical pixel per CSS pixel. Do not
+      // upload close-up detail that the drawing buffer cannot resolve.
+      Math.min(viewportHeight, canvas.height),
       renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate,
     );
     projection?.render(controller.camera);
     renderer.info.reset();
-    if (profiles[quality].bloom && composer && !projection?.embedded) composer.render();
+    if (profiles[quality].bloom && !projection?.embedded && !composer && !effectsRequest) prepareEffects();
+    if (composer && !projection?.embedded) composer.render();
     else renderer.render(scene, controller.camera);
     labels.render(controller);
     if (sample) {
@@ -181,17 +199,19 @@ export async function createTheatre({
     }
     if (continuous) {
       const elapsed = now - lastTime;
-      if (elapsed < 180 && elapsed > 3) steadyFrames.push(elapsed);
+      // Ignore tab suspensions and one-off shader compilation. Keep a
+      // margin between lowering resolution and trying to recover detail.
+      if (elapsed > 3 && elapsed < 1000) steadyFrames.push(Math.min(100, elapsed));
       framesSinceResize++;
       if (!sample && steadyFrames.length >= 12 && framesSinceResize > 13) {
         const average = steadyFrames.reduce((sum, time) => sum + time, 0) / steadyFrames.length;
         const profile = profiles[quality];
-        if (average > 34 && ratio > profile.floor) {
+        if (average > 23 && ratio > profile.floor) {
           ratio = Math.max(profile.floor, ratio - 0.13);
           resize();
           framesSinceResize = 0;
         } else if (
-          average < 22 &&
+          average < 18 &&
           ratio < Math.min(devicePixelRatio || 1, profile.ratio) &&
           framesSinceResize > 90
         ) {
@@ -213,22 +233,31 @@ export async function createTheatre({
   controller.controls.addEventListener('start', keepRendering);
   controller.controls.addEventListener('end', keepRendering);
 
-  canvas.addEventListener('webglcontextlost', (event) => {
-    event.preventDefault();
-    lost = true;
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    stopMeasurement();
-    projection?.setAvailable(false);
-    onContext('lost');
-  });
-  canvas.addEventListener('webglcontextrestored', () => {
-    lost = false;
-    if (layout) applyQuality(quality);
-    projection?.setAvailable(activeFilm && controller.mode !== 'overhead');
-    onContext('restored');
-    invalidate();
-  });
+  canvas.addEventListener(
+    'webglcontextlost',
+    (event) => {
+      event.preventDefault();
+      lost = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      stopMeasurement();
+      projection?.setAvailable(false);
+      releaseEffects();
+      onContext('lost');
+    },
+    { signal: events.signal },
+  );
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      lost = false;
+      if (layout) applyQuality(quality);
+      projection?.setAvailable(activeFilm && controller.mode !== 'overhead');
+      onContext('restored');
+      invalidate();
+    },
+    { signal: events.signal },
+  );
 
   try {
     layout = await buildAuditorium(scene, film, onProgress, invalidate, !profiles[auto].shadow);
@@ -247,8 +276,13 @@ export async function createTheatre({
   }
 
   function destroy() {
+    if (disposed) return;
     stopMeasurement();
     disposed = true;
+    events.abort();
+    layout?.cancelLoading();
+    controller.controls.removeEventListener('start', keepRendering);
+    controller.controls.removeEventListener('end', keepRendering);
     cancelAnimationFrame(frame);
     observer.disconnect();
     projection?.dispose();
@@ -278,7 +312,7 @@ export async function createTheatre({
   function setLightsOff(off) {
     if (off === lightsOff) return;
     lightsOff = off;
-    layout.setLighting(lightsOff, quality === 'Low');
+    layout.setLighting(lightsOff, quality === 'Low', Boolean(profiles[quality].shadow));
     invalidate();
   }
 
@@ -326,6 +360,7 @@ export async function createTheatre({
       controller.mode === 'overhead' ? controller.overhead() : controller.overview();
     },
     measure(ms = 2400) {
+      if (lost || disposed || !visible()) return Promise.resolve(null);
       if (sample) return Promise.resolve(statistics);
       return new Promise((resolve) => {
         sample = { ms, start: null, frames: 0, resolve };

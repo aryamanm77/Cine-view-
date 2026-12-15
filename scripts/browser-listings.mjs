@@ -6,7 +6,12 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_BIN,
   args: ['--disable-webgl'],
 });
-const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+const context = await browser.newContext({
+  viewport: { width: 320, height: 568 },
+  hasTouch: true,
+  isMobile: true,
+});
+const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 let current = 'test-release';
@@ -41,6 +46,18 @@ try {
   );
   await page.locator('[data-status=theatres]').tap();
   assert.equal(await page.locator('.poster-card h3').textContent(), current);
+  const other = await page.context().newPage();
+  await other.route('**/*', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await other.goto(root);
+  await other.evaluate(() => {
+    const key = 'cineview.releases.v2';
+    const snapshot = JSON.parse(localStorage.getItem(key));
+    snapshot.current[0].title = 'Updated across tabs';
+    snapshot.updated = Date.now();
+    localStorage.setItem(key, JSON.stringify(snapshot));
+  });
+  await page.getByRole('heading', { name: 'Updated across tabs' }).waitFor();
+  await other.close();
   await page.locator('.location-link').tap();
   await page.locator('#detect-city').tap();
   await page.getByText(/Location access is off/).waitFor();

@@ -1,4 +1,4 @@
-import{g as w,s as v,c as $,i as o,m,a as S,d as C,f as q,t as D,b as E}from"./ui-B5_2vkOm.js";/* empty css                 */import{g,i as y,a as b,b as x,e as B}from"./booking-store-DJ7LMgxm.js";const t=w(),p=g(),L=y(t),l=p?.key===b(t)&&t.film.status==="now"?[...new Set(p.seats)]:[],u=l.map(e=>x.get(e)),d=l.some(e=>L.get(e)!=="available"),h=u.reduce((e,a)=>e+(a?.price??0),0),f=`./booking.html?${v(t)}`;$();const N=document.querySelector("#main");N.innerHTML=`<section class="shell flow">
+import{g as w,s as v,c as $,i as o,m,a as S,d as C,f as q,t as D,b as E}from"./ui-1dOIqv4L.js";/* empty css                 */import{g,i as y,a as b,c as x,f as B}from"./booking-store-vtX12b_u.js";const t=w(),p=g(),L=y(t),l=p?.key===b(t)&&t.film.status==="now"?[...new Set(p.seats)]:[],u=l.map(e=>x.get(e)),d=l.some(e=>L.get(e)!=="available"),h=u.reduce((e,a)=>e+(a?.price??0),0),f=`./booking.html?${v(t)}`;$();const N=document.querySelector("#main");N.innerHTML=`<section class="shell flow">
   <a class="back-link" href="${f}">${o("arrow-left")} Back to seats</a>
   <p class="eyebrow"><span></span> STEP 2 OF 3</p><h1 class="display">Review & pay</h1>
   ${u.length&&!d?`

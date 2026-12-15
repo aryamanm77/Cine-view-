@@ -8,16 +8,19 @@ function readBookings() {
   return records;
 }
 
+function usableBookings(records) {
+  return records.filter(
+    (record) =>
+      record &&
+      typeof record.id === 'string' &&
+      Array.isArray(record.seats) &&
+      typeof record.time === 'string' &&
+      Number.isFinite(Date.parse(record.date + 'T12:00:00')),
+  );
+}
 export function getBookings() {
   try {
-    return readBookings().filter(
-      (record) =>
-        record &&
-        typeof record.id === 'string' &&
-        Array.isArray(record.seats) &&
-        typeof record.time === 'string' &&
-        Number.isFinite(Date.parse(record.date + 'T12:00:00')),
-    );
+    return usableBookings(readBookings());
   } catch {
     return [];
   }
@@ -33,12 +36,10 @@ export function getDraft() {
 export const setDraft = (draft) => sessionStorage.setItem(DRAFT, JSON.stringify(draft));
 export const showKey = (show) => `${show.film.id}|${show.theatre.id}|${show.date}|${show.time}`;
 
-export function inventory(show) {
+export function inventory(show, records = getBookings()) {
   const key = showKey(show);
   const occupied = new Set(
-    getBookings()
-      .filter((booking) => booking.showKey === key)
-      .flatMap((booking) => booking.seats),
+    records.filter((booking) => booking.showKey === key).flatMap((booking) => booking.seats),
   );
   const seed = [...key].reduce((number, letter) => (Math.imul(number, 31) + letter.charCodeAt(0)) >>> 0, 17);
   return new Map(
@@ -54,7 +55,14 @@ export function inventory(show) {
 
 export async function confirmBooking(show, seatIds, customer, payment) {
   const commit = () => {
-    const state = inventory(show);
+    // Refuse to overwrite unreadable history. Preserve unknown legacy fields.
+    let history;
+    try {
+      history = readBookings();
+    } catch {
+      throw new Error('Cannot read saved tickets. Check browser storage before trying again.');
+    }
+    const state = inventory(show, usableBookings(history));
     const ids = [...new Set(seatIds)];
     if (!ids.length || ids.some((id) => state.get(id) !== 'available')) {
       throw new Error(
@@ -82,13 +90,6 @@ export async function confirmBooking(show, seatIds, customer, payment) {
       payment,
       createdAt: new Date().toISOString(),
     };
-    // Refuse to overwrite unreadable history. Preserve unknown legacy fields.
-    let history;
-    try {
-      history = readBookings();
-    } catch {
-      throw new Error('Cannot read saved tickets. Check browser storage before trying again.');
-    }
     localStorage.setItem(BOOKINGS, JSON.stringify([booking, ...history]));
     try {
       sessionStorage.removeItem(DRAFT);

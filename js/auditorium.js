@@ -2,7 +2,7 @@ import distantSeatModel from '../assets/models/cinema-seat-distant.glb?url';
 import { createSeatBatches } from './seat-batches.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { numberPlates } from './house-details.js';
+import { numberPlates, tintPanel } from './house-details.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import seatModel from '../assets/models/cinema-seat.glb?url';
 import lightSeatModel from '../assets/models/cinema-seat-light.glb?url';
@@ -14,7 +14,6 @@ const textureUrls = import.meta.glob('../assets/textures/*.webp', {
   query: '?url',
   import: 'default',
 });
-const vector = (x, y, z) => new T.Vector3(x, y, z);
 function canvasTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -26,6 +25,7 @@ function canvasTexture(width, height, draw) {
 }
 
 export async function buildAuditorium(scene, film, progress, invalidate, deferDetail = false) {
+  let closed = false;
   const loader = new T.TextureLoader();
   const gltfLoader = new GLTFLoader();
   const textureKeys = [
@@ -47,7 +47,8 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
       const texture = await loader.loadAsync(textureUrls[`../assets/textures/${key}.webp`]);
       texture.wrapS = texture.wrapT = T.RepeatWrapping;
       if (key.endsWith('albedo')) texture.colorSpace = T.SRGBColorSpace;
-      texture.anisotropy = 4;
+      // Fine roughness and AO detail is already band-limited by mipmaps.
+      texture.anisotropy = key.endsWith('albedo') ? 4 : 1;
       tick();
       return texture;
     }),
@@ -76,7 +77,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     normalScale: new T.Vector2(0.27, 0.27),
     roughness: 0.95,
   });
-  const acoustic = pbr(0x332522, {
+  const acoustic = pbr(0x493632, {
     map: textures['fabric-albedo'],
     normalMap: textures['fabric-normal'],
     normalScale: new T.Vector2(0.18, 0.18),
@@ -89,7 +90,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
   const timber = pbr(0x4b342b, { roughness: 0.74 });
   const timberEdge = pbr(0x211716);
   const skirting = pbr(0x30292a, { metalness: 0.15 });
-  const ceilingMaterial = pbr(0x292524);
+  const ceilingMaterial = pbr(0x35302d);
   const doorMaterial = pbr(0x362323);
   const metal = pbr(0x47413d, { metalness: 0.59, roughness: 0.43 });
   const stepLight = new T.MeshBasicMaterial({
@@ -111,7 +112,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 47);
     light.addColorStop(0, 'rgba(255,177,91,.65)');
     light.addColorStop(0.28, 'rgba(242,135,76,.36)');
-    light.addColorStop(0.72, 'rgba(255,146,77,.075)');
+    light.addColorStop(0.72, 'rgba(255,167,108,.12)');
     light.addColorStop(1, 'rgba(255,146,77,0)');
     ctx.fillStyle = light;
     ctx.fillRect(-48, -49, 96, 98);
@@ -123,8 +124,12 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     blending: T.AdditiveBlending,
     color: 0xffce98,
   });
-  const glowGeometry = new T.PlaneGeometry(1.62, 3.48);
+  const glowGeometry = new T.PlaneGeometry(1.86, 4.05);
 
+  // Opaque architectural finishes share one physically based shader.
+  const solids = new Set([charcoal, timberEdge, frame, doorMaterial, ceilingMaterial]);
+  const finish = pbr(0xffffff, { vertexColors: true });
+  const glowPanels = [];
   const groups = new Map();
   const roof = new T.Group();
   const sconces = [];
@@ -142,6 +147,10 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     }
     geometry.rotateY(angle);
     geometry.translate(x, y, z);
+    if (solids.has(material)) {
+      tintPanel(geometry, material.color, ceiling);
+      material = finish;
+    }
     const key = `${material.id}:${ceiling}`;
     if (!groups.has(key)) groups.set(key, { material, ceiling, geometries: [] });
     groups.get(key).geometries.push(geometry);
@@ -240,10 +249,13 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
         const base = Math.max(2.06, lower + 1.4);
         box(frame, 0.28, 0.73, 0.27, sign * (side - 0.25), base, z);
         box(practical, 0.1, 0.49, 0.068, sign * (side - 0.405), base, z);
-        const glow = new T.Mesh(glowGeometry, practicalGlow);
-        glow.position.set(sign * (side - 0.232), base, z);
-        glow.rotation.y = (-sign * Math.PI) / 2;
-        scene.add(glow);
+        // Additive light pools don't depend on transparent-object sorting.
+        glowPanels.push(
+          glowGeometry
+            .clone()
+            .rotateY((-sign * Math.PI) / 2)
+            .translate(sign * (side - 0.232), base, z),
+        );
         const wallGlow = new T.PointLight(0xffb376, 9, 4.2, 2);
         wallGlow.position.set(sign * (side - 0.54), base + 0.02, z);
         sconces.push(wallGlow);
@@ -295,6 +307,9 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
       if (col === -3 || col === 3 || (col === 0 && row % 2 === 0)) {
         box(skirting, 0.26, 0.085, 0.26, x, room.ceiling - 0.19, z + 0.59, { ceiling: true });
         box(practical, 0.125, 0.018, 0.125, x, room.ceiling - 0.239, z + 0.59, { ceiling: true });
+        glowPanels.push(
+          new T.PlaneGeometry(0.68, 0.68).rotateX(Math.PI / 2).translate(x, room.ceiling - 0.251, z + 0.59),
+        );
       }
     }
   }
@@ -303,10 +318,14 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     box(practical, 0.039, 0.027, depth - 0.39, sign * 7.81, 7.735, middle, { ceiling: true });
   }
 
+  glowGeometry.dispose();
+  scene.add(new T.Mesh(mergeGeometries(glowPanels), practicalGlow));
+  for (const panel of glowPanels) panel.dispose();
   for (const { material, ceiling, geometries } of groups.values()) {
     const mesh = new T.Mesh(mergeGeometries(geometries), material);
     geometries.forEach((geometry) => geometry.dispose());
     mesh.receiveShadow = material !== stepLight && material !== practical;
+    mesh.matrixAutoUpdate = false;
     (ceiling ? roof : scene).add(mesh);
   }
 
@@ -338,6 +357,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     loader.load(
       poster,
       (texture) => {
+        if (closed) return texture.dispose();
         texture.colorSpace = T.SRGBColorSpace;
         const aspect = texture.image.width / texture.image.height;
         const screenAspect = room.screenWidth / room.screenHeight;
@@ -363,6 +383,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     if (lightReady || lightRequest) return;
     lightRequest = import('three/addons/lights/RectAreaLightUniformsLib.js')
       .then(({ RectAreaLightUniformsLib }) => {
+        if (closed) return;
         if (!T.UniformsLib.LTC_HALF_1) RectAreaLightUniformsLib.init();
         lightReady = true;
         bounce.visible = wantsBounce;
@@ -382,6 +403,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
   fill.position.set(-1, 8.7, -5.5);
   fill.target.position.set(0, 0.85, 1.0);
   Object.assign(fill.shadow.camera, { left: -11, right: 11, top: 14, bottom: -14, near: 0.5, far: 34 });
+  fill.shadow.camera.updateProjectionMatrix();
   fill.shadow.bias = -0.00022;
   fill.shadow.normalBias = 0.043;
   fill.shadow.radius = 3;
@@ -417,7 +439,12 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     if (!needsDetail) return false;
     needsDetail = false;
     try {
-      seatInstances.replaceDetail(await gltfLoader.loadAsync(seatModel));
+      const detail = await gltfLoader.loadAsync(seatModel);
+      if (closed) {
+        detail.scene.traverse((part) => part.geometry?.dispose());
+        return false;
+      }
+      seatInstances.replaceDetail(detail);
       return true;
     } catch {
       // Keep the standard model usable and retry on the next quality switch.
@@ -496,10 +523,10 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     if (active) accents.instanceColor.needsUpdate = true;
     accents.instanceMatrix.needsUpdate = true;
   }
-  function setLighting(lightsOff, lowQuality) {
-    for (const sconce of sconces) sconce.visible = !lightsOff && !lowQuality;
+  function setLighting(lightsOff, lowQuality, fullLighting) {
+    for (const sconce of sconces) sconce.visible = !lightsOff && fullLighting;
     practical.color.setRGB(...(lightsOff ? [0.045, 0.027, 0.013] : [2.4, 1.48, 0.72]));
-    practicalGlow.opacity = lightsOff ? 0 : lowQuality ? 1 : 0.65;
+    practicalGlow.opacity = lightsOff ? 0 : fullLighting ? 0.65 : 1;
     spillMaterial.opacity = lightsOff ? 0.06 : 0.36;
     ambient.intensity = lightsOff ? 0.11 : 1.3;
     fill.intensity = lightsOff ? 0 : lowQuality ? 1.25 : 1.05;
@@ -517,6 +544,9 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
 
   return {
     roof,
+    cancelLoading() {
+      closed = true;
+    },
     setAudienceView(seated) {
       markers.visible = accents.visible = !seated && !dimmed;
     },

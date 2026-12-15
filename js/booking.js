@@ -2,7 +2,7 @@ import '../css/booking.css';
 import { dateLabel, formatTime, getShow, money, showParams, tiers } from './data.js';
 import { getDraft, inventory, setDraft, showKey } from './booking-store.js';
 import { clipFor, watchUrl } from './trailers.js';
-import { seatById, seatRows, seats } from './seats.js';
+import { seatById, seatRows, seats, sightline } from './seats.js';
 import { cover, chrome, icon, icons } from './ui.js';
 
 const show = getShow();
@@ -51,6 +51,7 @@ function mount() {
         <div class="viewport" id="viewport">
           <div id="canvas-holder" class="canvas-holder"></div>
           <div class="canvas-loading" id="canvas-loading"><span id="loading-spinner" aria-hidden="true"></span><p id="progress" role="status">Loading auditorium…</p><button id="choose-seat-number" type="button">Choose by seat number</button><div id="fallback-fields"></div></div>
+          <div id="sightline" hidden><span></span><span></span></div>
           <div id="hover-seat" class="seat-tooltip" aria-hidden="true" hidden></div>
         </div>
         <div class="viewer-actions">
@@ -112,6 +113,7 @@ function mount() {
     <dialog id="seat-number-picker" aria-labelledby="finder-title">
       <div class="picker-head"><h2 id="finder-title">Find a seat</h2><button id="close-picker" aria-label="Close seat finder">${icon('x')}</button></div>
       <div id="picker-body">
+        <div id="row-directory" aria-label="Rows by section"></div>
         <form id="seat-number-form">
           <div class="seat-number-fields">
             <label>Row<select id="seat-row">
@@ -127,6 +129,10 @@ function mount() {
             <button id="add-seat" type="submit" disabled>Add seat</button>
           </div>
           <button type="button" id="finder-preview" hidden>${icon('eye')} <span></span></button>
+          <div id="quick-mode" role="group" aria-label="Seat button action" hidden>
+            <button type="button" data-intent="add" aria-pressed="true">${icon('plus')} Add seats</button>
+            <button type="button" data-intent="preview" aria-pressed="false">${icon('eye')} Preview seats</button>
+          </div>
           <div id="row-shortcuts"></div>
           <p id="finder-status" role="status"></p>
         </form>
@@ -157,10 +163,48 @@ function mount() {
   const picker = $('seat-number-picker');
   const seatNumber = $('seat-number');
   const seatRow = $('seat-row');
+  let previewMode = false;
+  const directory = $('row-directory');
+  const actions = $('quick-mode');
+  directory.innerHTML = Object.entries(tiers)
+    .map(
+      ([name, tier]) =>
+        `<section style="--tier:${tier.color}"><div><strong>${name}</strong><small>${money(tier.price)}</small></div>
+      ${seatRows
+        .filter(([first]) => first.tier === name)
+        .map(
+          ([first]) =>
+            `<button type="button" data-row="${first.letter}" aria-label="Row ${first.letter}, ${name}">${first.letter}</button>`,
+        )
+        .join('')}
+    </section>`,
+    )
+    .join('');
+  function setIntent(next) {
+    previewMode = next;
+    for (const button of actions.children)
+      button.setAttribute('aria-pressed', String((button.dataset.intent === 'preview') === next));
+  }
+  actions.onclick = (event) => {
+    const button = event.target.closest('[data-intent]');
+    if (!button) return;
+    setIntent(button.dataset.intent === 'preview');
+    updateSeatOptions();
+  };
+  directory.onclick = (event) => {
+    const row = event.target.closest('[data-row]')?.dataset.row;
+    if (!row) return;
+    seatRow.value = row;
+    updateSeatOptions();
+    seatRow.focus({ preventScroll: true });
+  };
   let optionKey = '',
     optionStatus;
   function updateSeatOptions() {
-    const key = seatRow.value + '|' + [...chosen].join(',');
+    if (unsupported || !seatRow.value) setIntent(false);
+    directory.hidden = !!seatRow.value;
+    actions.hidden = unsupported || !engine || !seatRow.value;
+    const key = [seatRow.value, previewMode, ...chosen].join('|');
     if (key === optionKey && optionStatus === status) {
       updateAddButton();
       return;
@@ -188,17 +232,23 @@ function mount() {
     if (current && [...seatNumber.options].some((option) => option.value === current && !option.disabled))
       seatNumber.value = current;
     const row = seatRows.find(([first]) => first.letter === seatRow.value);
+    const available = row?.filter(({ id }) => !chosen.has(id) && status.get(id) === 'available').length;
+    if (row) $('row-shortcuts').style.setProperty('--tier', tiers[row[0].tier].color);
     $('row-shortcuts').innerHTML = row
-      ? `<p>${row[0].tier} · ${money(row[0].price)} each <span>Tap a seat to add it</span></p><div>${row
+      ? `<p>${row[0].tier} · ${money(row[0].price)} each <span>${available} available · ${previewMode ? 'Tap a seat to see its view' : 'Tap to add or remove'}</span></p><div>${row
           .map(({ id }) => {
             const state = chosen.has(id) ? 'selected' : status.get(id);
-            return `<button type="button" data-quick="${id}" aria-label="${id}, ${state}" title="${id} · ${state}" class="${state}" ${state === 'available' ? '' : 'disabled'}>${id}</button>`;
+            return `<button type="button" data-quick="${id}" aria-label="${id}, ${state}" title="${id} · ${state}" class="${state}" ${state === 'available' || state === 'selected' ? '' : 'disabled'} aria-pressed="${state === 'selected'}">${id}</button>`;
           })
           .join('')}</div>`
       : '';
     $('finder-status').textContent = chosen.size
-      ? `Selected · ${[...chosen].join(', ')}`
-      : 'Choose a row to see individual seat numbers.';
+      ? `${[...chosen].join(', ')}  ·  ${money([...chosen].reduce((sum, id) => sum + seatById.get(id).price, 0))}`
+      : row
+        ? unsupported
+          ? ''
+          : 'Choose All rows to see every section.'
+        : 'Choose a row to see individual seat numbers.';
     updateAddButton();
   }
   seatRow.addEventListener('change', updateSeatOptions);
@@ -217,6 +267,7 @@ function mount() {
   function openSeatNumber(tier) {
     if (mode === 'seat') view(previewReturn);
     inspect(null);
+    setIntent(false);
     seatRow.value = tier ? seats.find((seat) => seat.tier === tier).letter : '';
     seatNumber.value = '';
     updateSeatOptions();
@@ -229,7 +280,15 @@ function mount() {
   for (const id of ['done-picker', 'close-picker']) $(id).onclick = () => picker.close();
   $('row-shortcuts').onclick = (event) => {
     const id = event.target.closest('[data-quick]')?.dataset.quick;
-    if (id) select(seatById.get(id));
+    if (!id || status.get(id) !== 'available') return;
+    if (previewMode && engine && !unsupported) {
+      picker.close();
+      preview(seatById.get(id));
+      return;
+    }
+    if (chosen.has(id)) remove(id);
+    else select(seatById.get(id));
+    $('row-shortcuts').querySelector(`[data-quick="${id}"]`)?.focus({ preventScroll: true });
   };
   seatNumber.addEventListener('change', updateAddButton);
   $('seat-number-form').addEventListener('submit', (event) => {
@@ -413,6 +472,7 @@ function mount() {
   let lightsOff = false;
 
   function updateLightsToggle() {
+    $('sightline').hidden = mode !== 'seat' || unsupported || lightsOff;
     lightsToggle.hidden = mode !== 'seat' || !engine || unsupported;
     lightsToggle.innerHTML = lightsOff ? `${icon('sun')} Turn lights on` : `${icon('moon')} Turn lights off`;
     lightsToggle.classList.toggle('lights-off', lightsOff);
@@ -448,6 +508,9 @@ function mount() {
     if (!engine || unsupported || !seat || status.get(seat.id) !== 'available') return;
     if (mode !== 'seat') previewReturn = mode;
     viewing = seat.id;
+    const { distance, angle } = sightline(seat);
+    $('sightline').children[0].textContent = distance.toFixed(1) + ' m to screen';
+    $('sightline').children[1].textContent = Math.round(angle) + '° horizontal view';
     view('seat');
     $('preview-seat').innerHTML =
       `<strong>Seat ${seat.id}</strong><span>${seat.tier} · ${money(seat.price)}</span>`;

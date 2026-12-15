@@ -1,4 +1,4 @@
-import { listings, refreshReleases } from './releases.js';
+import { adoptReleases, listings, refreshReleases } from './releases.js';
 import { cityName, listingsFor } from './city.js';
 import { catalogue, displayTitle, filmMetadata, films, languagesFor } from './data.js';
 import { clipFor } from './trailers.js';
@@ -23,8 +23,13 @@ main.innerHTML = `
     <div class="shell hero-inner">
       <div id="hero-copy" class="hero-copy" aria-live="polite"></div>
       <div class="hero-controls">
-        <div class="hero-dots" aria-label="Featured slides">${featured.map((film, i) => `<button class="hero-dot" data-slide="${i}" aria-label="${film.title}"></button>`).join('')}</div>
-        <div class="hero-arrows"><button data-direction="-1" aria-label="Previous featured movie">${icon('chevron-left')}</button><button data-direction="1" aria-label="Next featured movie">${icon('chevron-right')}</button></div>
+        <div class="hero-dots" aria-label="Featured slides">${featured
+          .map(
+            (film, i) => `<button class="hero-dot" data-slide="${i}" aria-label="${film.title}">
+          <span class="slide-name"><small>0${i + 1}</small>${film.title}</span></button>`,
+          )
+          .join('')}</div>
+        <div class="hero-arrows"><span class="slide-count" aria-hidden="true"></span><button data-direction="-1" aria-label="Previous featured movie">${icon('chevron-left')}</button><button data-direction="1" aria-label="Next featured movie">${icon('chevron-right')}</button></div>
       </div>
     </div>
   </section>`
@@ -75,16 +80,18 @@ function renderSlide() {
   document.querySelectorAll('.hero-image').forEach((img, i) => (img.hidden = i !== slide));
   document.querySelectorAll('.hero-dot').forEach((dot, i) => dot.setAttribute('aria-pressed', i === slide));
   document.querySelector('.hero').dataset.film = film.id;
+  document.querySelector('.slide-count').innerHTML = `<b>0${slide + 1}</b> / 0${featured.length}`;
   document.querySelector('#hero-copy').innerHTML = `
     <p class="hero-label"><span></span> Featured film</p>
     <h1>${film.title}${film.subtitle ? ` <small>${film.subtitle}</small>` : ''}</h1>
     <p class="hero-meta"><span class="rating">${film.format}</span>${filmMetadata(film)
       .map((item) => `<span>${item.replace(' / ', ', ')}</span>`)
       .join('<b></b>')}</p>
+    <p class="hero-story">${film.logline}</p>
     <div class="hero-actions"><a class="button button-primary" href="./movie-details.html?film=${film.id}#showtimes">${icon('ticket')} Book tickets</a>
     <a class="button button-ghost" href="./movie-details.html?film=${film.id}${clip ? '#trailer' : ''}">${icon(clip ? 'play' : 'arrow-up-right')} ${clip ? 'Watch trailer' : 'Film details'}</a></div>
     <a class="hero-preview" href="./booking.html?film=${film.id}">${icon('armchair')} Preview seats in 3D ${icon('arrow-right')}</a>`;
-  icons();
+  icons(document.querySelector('#hero-copy'));
 }
 
 const filterIds = ['query', 'genre', 'language'];
@@ -186,8 +193,9 @@ function renderFilms() {
     return cards.get(key);
   });
   if (!results.length) {
-    grid.innerHTML =
-      '<div class="empty-state"><h3>No films match those filters.</h3><p>Try a different title, genre or language.</p></div>';
+    if (!grid.querySelector('.empty-state'))
+      grid.innerHTML =
+        '<div class="empty-state"><h3>No films match those filters.</h3><p>Try a different title, genre or language.</p></div>';
   } else {
     const keep = new Set(results);
     for (const node of Array.from(grid.children)) if (!keep.has(node)) node.remove();
@@ -214,6 +222,13 @@ if (home) {
   });
   let start;
   const hero = document.querySelector('.hero');
+  hero.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !event.target.closest('.hero-controls')) return;
+    event.preventDefault();
+    slide = (slide + (event.key === 'ArrowRight' ? 1 : -1) + featured.length) % featured.length;
+    renderSlide();
+    document.querySelector('[data-slide="' + slide + '"]').focus({ preventScroll: true });
+  });
   hero.addEventListener(
     'touchstart',
     (event) => {
@@ -247,9 +262,25 @@ for (const id of ['genre', 'language']) document.getElementById(id).addEventList
 icons();
 renderFilms();
 
+let timer;
+let visibleCatalog = catalogue();
 function syncCatalogue() {
-  if (!document.hidden) refreshReleases(renderFilms);
+  clearTimeout(timer);
+  if (document.hidden) return;
+  const update = () => {
+    const current = catalogue();
+    if (current === visibleCatalog) return;
+    visibleCatalog = current;
+    renderFilms();
+  };
+  update();
+  refreshReleases(update);
+  timer = setTimeout(syncCatalogue, 3600000);
 }
-syncCatalogue();
+window.addEventListener('storage', (event) => {
+  if (adoptReleases(event)) syncCatalogue();
+});
+window.addEventListener('pagehide', () => clearTimeout(timer));
+window.addEventListener('pageshow', syncCatalogue);
 document.addEventListener('visibilitychange', syncCatalogue);
-setInterval(syncCatalogue, 60 * 60 * 1000);
+syncCatalogue();

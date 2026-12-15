@@ -36,3 +36,18 @@ export const seatRows = Array.from({ length: 12 }, (_, row) => {
 export const seats = seatRows.flat();
 export const seatById = new Map(seats.map((seat) => [seat.id, seat]));
 export const aisles = [-3.53, 3.53];
+
+// The camera and comparison readout use the same eye point in metres.
+export function seatEye(seat) {
+  return { x: seat.x, y: seat.y + 1.193, z: seat.z - 0.074 };
+}
+
+export function sightline(seat) {
+  const eye = seatEye(seat);
+  const depth = eye.z - (room.screenZ + 0.012);
+  const half = room.screenWidth / 2;
+  return {
+    distance: Math.hypot(eye.x, eye.y - room.screenY, depth),
+    angle: ((Math.atan2(half - eye.x, depth) + Math.atan2(half + eye.x, depth)) * 180) / Math.PI,
+  };
+}

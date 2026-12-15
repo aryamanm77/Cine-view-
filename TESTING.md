@@ -2,19 +2,34 @@
 
 ## 15 December 2026 release
 
-Read [RELEASE.md](RELEASE.md) for the comparison with 3a3ae54 and the test environment. Older sections below describe earlier builds. The current suite includes exact picking parity, a two-tab reservation conflict, private calendar downloads and a complete comparison journey before checkout.
+Read [ENGINEERING.md](ENGINEERING.md) for the latest comparison with b50d98a. [RELEASE.md](RELEASE.md) covers the preceding build. Older sections below describe earlier builds. The current suite includes exact picking parity, a two-tab reservation conflict, private calendar downloads and a complete comparison journey before checkout.
 
 Run `npm test`, then `npm run build` and `npm run preview`. Install Playwright and Chromium separately for browser checks (`npm install --no-save --package-lock=false playwright` and `npx playwright install chromium`). In a second shell run the following in the project directory.
 
 ```sh
 export CINEVIEW_URL=http://127.0.0.1:3000/
-for suite in smoke listings upgrade mobile-booking compare projection 3d touch render-cost
+for suite in smoke listings upgrade mobile-booking compare projection 3d touch render-cost performance
 do
   node "scripts/browser-$suite.mjs" || exit 1
 done
 ```
 
 Set `SOFTWARE_WEBGL=1` for Chromium software rendering, `CHROMIUM_BIN` for an existing browser executable and `SCREENSHOTS_DIR` to capture supported views. Playwright's synthetic storage tests run in fresh contexts. Use test data only.
+
+### Additional checks for this release
+
+The performance suite runs 15 timed batches of eight searches against an isolated, seeded cache with blocked remote artwork. Its median measures synchronous DOM and filter work. The render-cost suite uses actual WebGL triangle submissions. Set SCREENSHOTS_DIR to keep the captures. Use the same environment on each revision.
+
+The following optional checks use a disposable tools folder. They preserve the application dependencies. Run in Bash from the project root.
+
+```sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" eslint@9.39.5 @eslint/js@9.39.5 globals@17.15.0 typescript@5.9.3
+cp scripts/eslint.config.mjs "$tools/"
+"$tools/node_modules/.bin/eslint" -c "$tools/eslint.config.mjs" js scripts vite.config.js
+"$tools/node_modules/.bin/tsc" --noEmit --checkJs --allowJs --target es2022 --module esnext --moduleResolution bundler --skipLibCheck node_modules/vite/client.d.ts js/{booking-store,calendar,seat-hit-test,seat-batches,house-details,seat-labels,releases,data}.js
+npm audit
+```
 
 ## 14 December 2026 upgrade
 

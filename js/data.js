@@ -108,8 +108,11 @@ const legacyFilms = [
 
 const picks = popularFilms.map((film) => ({ ...film, status: 'now', language: 'Hindi', format: '2D' }));
 export const films = [...indianFilms, ...picks];
+// Rebuild only when the publisher snapshot changes or a new day starts in India.
+let catalogSource, catalogDay, cachedCatalog;
 export function catalogue() {
   const today = dateKey(new Date());
+  if (catalogDay === today && catalogSource === listings) return cachedCatalog;
   const current = listings.current.map((item) => findFilm(item.id));
   const upcoming = listings.soon.filter((item) => item.date > today).map((item) => findFilm(item.id));
   const featured = films.slice(0, 3);
@@ -118,13 +121,16 @@ export function catalogue() {
       [...featured, ...current, ...films.filter((f) => f.status === 'now')].map((f) => [f.id, f]),
     ).values(),
   ].slice(0, 30);
-  return {
+  catalogDay = today;
+  catalogSource = listings;
+  cachedCatalog = {
     now: all,
     theatres: current.length ? current : [films[2], films[1], picks[0], films[4], picks.at(-1)],
     upcoming: upcoming.length
       ? upcoming
-      : films.filter((f) => f.status === 'upcoming' && f.releaseDate > today),
+      : films.filter((f) => f.status === 'upcoming' && 'releaseDate' in f && f.releaseDate > today),
   };
+  return cachedCatalog;
 }
 export const filmArtwork = (film, wide = false) =>
   (wide ? (film.backdrop ?? film.poster ?? art(film.hero)) : film.poster) ?? art(film.art);
@@ -168,15 +174,25 @@ export const tiers = {
   Premium: { price: 380, color: '#f195c2', rows: 'I–L' },
 };
 export const defaultFilm = films[0];
+const titles = new Map([...legacyFilms, ...films].map((film) => [film.id, film]));
+let releaseSource;
+const releases = new Map();
 export function findFilm(id) {
-  const known = [...films, ...legacyFilms].find((film) => film.id === id);
-  const entry = [...listings.current, ...listings.soon, ...listings.history].find((item) => item.id === id);
+  if (releaseSource !== listings) {
+    releases.clear();
+    for (const list of [listings.current, listings.soon, listings.history])
+      for (const item of list) if (!releases.has(item.id)) releases.set(item.id, item);
+    releaseSource = listings;
+  }
+  const known = titles.get(id);
+  const entry = releases.get(id);
   if (!known) return entry && publicFilm(entry, dateKey(new Date()));
   if (entry?.date && entry.date > dateKey(new Date()))
     return { ...known, release: publicFilm(entry, dateKey(new Date())).release, status: 'upcoming' };
   if (
     known.status === 'upcoming' &&
-    (listings.current.some((item) => item.id === id) || known.releaseDate <= dateKey(new Date()))
+    (listings.current.some((item) => item.id === id) ||
+      ('releaseDate' in known && known.releaseDate <= dateKey(new Date())))
   )
     return { ...known, status: 'now' };
   return known;
@@ -210,6 +226,7 @@ const cinemaDate = new Intl.DateTimeFormat('sv-SE', {
   day: '2-digit',
 });
 export const dateKey = (date) => cinemaDate.format(date);
+/** @param {string} key @param {Intl.DateTimeFormatOptions} [opts] */
 export const dateLabel = (key, opts = { weekday: 'short', month: 'short', day: 'numeric' }) =>
   new Intl.DateTimeFormat('en-IN', opts).format(new Date(`${key}T12:00:00`));
 export const dates = () =>

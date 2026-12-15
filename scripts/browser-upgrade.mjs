@@ -12,6 +12,13 @@ const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 try {
   await page.goto(root);
+  const selected = page.locator('.hero-dot[aria-pressed=true]');
+  await selected.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await selected.getAttribute('data-slide'), '1');
+  assert.match(await page.locator('.hero-copy h1').textContent(), /Eetha/);
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await selected.getAttribute('data-slide'), '0');
   await page.locator('.quick-search').click();
   const first = page.locator('.poster-card').first();
   const card = await first.elementHandle();

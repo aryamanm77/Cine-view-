@@ -27,6 +27,44 @@ try {
   await get('.hero-preview').tap();
   await get('#canvas-loading').waitFor({ state: 'hidden' });
   await get('#find-seat').tap();
+  await shot('rows');
+  for (const [width, height] of [
+    [320, 568],
+    [375, 812],
+    [844, 390],
+    [768, 1024],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.equal(await get('#row-directory button').count(), 12);
+    assert.ok(
+      await get('#row-directory button').evaluateAll((buttons) =>
+        buttons.every((b) => b.offsetWidth >= 44 && b.offsetHeight >= 44),
+      ),
+    );
+    assert.ok(await get('#seat-number-picker').evaluate((el) => el.scrollWidth <= el.clientWidth));
+    if (width === 320) await shot('rows320');
+  }
+  await get('[data-row=F]').tap();
+  assert.equal(await get('#seat-row').inputValue(), 'F');
+  const quick = get('[data-quick].available').first();
+  const quickId = await quick.getAttribute('data-quick');
+  await quick.tap();
+  assert.equal(await get('#seat-count').innerText(), '1');
+  await get('[data-quick="' + quickId + '"]').tap();
+  assert.equal(await get('#seat-count').innerText(), '0');
+  await get('[data-intent=preview]').tap();
+  await shot('quick-preview');
+  const draft = await page.evaluate(() => sessionStorage.getItem('cineview.draft.v1'));
+  await get('[data-quick="' + quickId + '"]').tap();
+  assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + quickId);
+  assert.equal(await get('#seat-count').innerText(), '0');
+  await get('#sightline').waitFor();
+  assert.match(await get('#sightline').innerText(), /m to screen/);
+  await get('#lights-toggle').tap();
+  assert.ok(await get('#sightline').isHidden());
+  await get('#return-view').tap();
+  await get('#find-seat').tap();
   await get('#seat-row').selectOption('F');
   const ids = await get('#seat-number optgroup option:enabled').evaluateAll((options) =>
     options.map((o) => o.value),
@@ -37,7 +75,7 @@ try {
   await get('#trial').waitFor();
   assert.equal(await get('#seat-count').innerText(), '0');
   assert.ok(await get('#confirm').isDisabled());
-  assert.equal(await page.evaluate(() => sessionStorage.getItem('cineview.draft.v1')), null);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('cineview.draft.v1')), draft);
   await get('#compare-next').tap();
   assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + ids[4]);
   await shot('compare');

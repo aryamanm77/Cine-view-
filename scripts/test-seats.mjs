@@ -11,7 +11,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
-  const { seats } = await server.ssrLoadModule('/js/seats.js');
+  const { seats, sightline, room } = await server.ssrLoadModule('/js/seats.js');
   const { createSeatBatches } = await server.ssrLoadModule('/js/seat-batches.js');
   const { seatInteraction } = await server.ssrLoadModule('/js/seat-interaction.js');
   const models = await Promise.all(
@@ -61,6 +61,18 @@ try {
     count++;
   }
   assert.equal(seats.length, 168);
+  for (const seat of seats) {
+    const { angle, distance } = sightline(seat);
+    const eye = new T.Vector3(seat.x, seat.y + 1.193, seat.z - 0.074);
+    const target = new T.Vector3(0, room.screenY, room.screenZ + 0.012);
+    assert.ok(Math.abs(distance - eye.distanceTo(target)) < 1e-6);
+    const edges = [-1, 1].map(
+      (sign) => new T.Vector2((sign * room.screenWidth) / 2 - eye.x, target.z - eye.z),
+    );
+    assert.ok(Math.abs(angle - T.MathUtils.radToDeg(edges[0].angleTo(edges[1]))) < 1e-6);
+  }
+  console.log('Verified all 168 screen distances and horizontal angles.');
+
   for (const seat of seats) {
     check(seat, 'Low', 700, true);
     check(seat, 'Medium', 480);

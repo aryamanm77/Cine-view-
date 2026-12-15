@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { seatById, seats } from './seats.js';
 import { tiers } from './data.js';
 
@@ -14,21 +14,26 @@ export function seatLabels(holder) {
   const guides = document.createElement('div');
   layer.append(guides);
   guides.hidden = true;
-  let inventory;
-  const numbers = seats.map((seat) => {
-    const node = document.createElement('i');
-    guides.append(node);
-    let row;
-    if (seat.col === 0 || seat.col === 13) {
-      row = document.createElement('b');
-      row.textContent = seat.letter;
-      row.style.color = tiers[seat.tier].color;
-      guides.append(row);
-    }
-    return { seat, node, row };
-  });
+  let inventory, numbers, lastWidth, lastHeight, lastMode;
+  const previous = new Matrix4(),
+    view = new Matrix4();
+  let dirty = true;
+  const buildGuides = () =>
+    seats.map((seat) => {
+      const node = document.createElement('i');
+      guides.append(node);
+      let row;
+      if (seat.col === 0 || seat.col === 13) {
+        row = document.createElement('b');
+        row.textContent = seat.letter;
+        row.style.color = tiers[seat.tier].color;
+        guides.append(row);
+      }
+      return { seat, node, row };
+    });
 
   function sync(selected, focus, status) {
+    dirty = true;
     inventory = status;
     const ids = new Set(selected);
     if (focus) ids.add(focus);
@@ -78,13 +83,31 @@ export function seatLabels(holder) {
     }
   }
   function render(controller) {
-    layer.hidden = controller.mode === 'seat' || controller.moving;
-    if (layer.hidden) return;
-    guides.hidden = controller.mode !== 'overhead' || !inventory;
-    if (!labels.size && guides.hidden) return;
+    const hidden = controller.mode === 'seat' || controller.moving;
+    if (layer.hidden !== hidden) layer.hidden = hidden;
+    if (hidden) return;
     const width = holder.clientWidth,
       height = holder.clientHeight;
-    if (!guides.hidden) overhead(controller.camera, width, height);
+    view.multiplyMatrices(controller.camera.projectionMatrix, controller.camera.matrixWorldInverse);
+    if (
+      !dirty &&
+      lastMode === controller.mode &&
+      width === lastWidth &&
+      height === lastHeight &&
+      previous.equals(view)
+    )
+      return;
+    dirty = false;
+    previous.copy(view);
+    lastWidth = width;
+    lastHeight = height;
+    lastMode = controller.mode;
+    guides.hidden = controller.mode !== 'overhead' || !inventory;
+    if (!labels.size && guides.hidden) return;
+    if (!guides.hidden) {
+      numbers ??= buildGuides();
+      overhead(controller.camera, width, height);
+    }
     const points = [];
     for (const [id, node] of labels) {
       const seat = seatById.get(id);

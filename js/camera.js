@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { room } from './seats.js';
+import { room, seatEye } from './seats.js';
 
 const vec = (x, y, z) => new T.Vector3(x, y, z);
 const screenZ = room.screenZ + 0.012;
@@ -54,6 +54,8 @@ export function cinemaCamera(element, invalidate) {
   controls.update();
   controls.addEventListener('change', invalidate);
 
+  const events = new AbortController();
+  const options = { signal: events.signal };
   let mode = 'overview';
   let flight = null;
   let drag = null;
@@ -71,18 +73,26 @@ export function cinemaCamera(element, invalidate) {
     invalidate();
   }
 
-  element.addEventListener('pointerdown', (event) => {
-    if (mode !== 'seat' || flight || drag || event.button > 0) return;
-    drag = pointer(event);
-    element.setPointerCapture(event.pointerId);
-  });
-  element.addEventListener('pointermove', (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
-    seatLook((event.clientX - drag.x) * 0.0036, (event.clientY - drag.y) * 0.0036);
-    drag = pointer(event);
-  });
+  element.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (mode !== 'seat' || flight || drag || event.button > 0) return;
+      drag = pointer(event);
+      element.setPointerCapture(event.pointerId);
+    },
+    options,
+  );
+  element.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!drag || drag.id !== event.pointerId) return;
+      seatLook((event.clientX - drag.x) * 0.0036, (event.clientY - drag.y) * 0.0036);
+      drag = pointer(event);
+    },
+    options,
+  );
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    element.addEventListener(type, () => (drag = null));
+    element.addEventListener(type, () => (drag = null), options);
 
   function fitFov() {
     const aspect = camera.aspect;
@@ -155,7 +165,8 @@ export function cinemaCamera(element, invalidate) {
   }
 
   function fromSeat(seat) {
-    const eye = vec(seat.x, seat.y + 1.193, seat.z - 0.074);
+    const { x, y, z } = seatEye(seat);
+    const eye = vec(x, y, z);
     framing = seatFraming(eye);
     const { forward: toward } = framing;
     yaw = Math.atan2(toward.x, -toward.z);
@@ -185,7 +196,8 @@ export function cinemaCamera(element, invalidate) {
   }
 
   // Measured path interpolation follows clear overhead corridors between rows.
-  const easing = (value) => value * value * (3 - 2 * value);
+  // Zero velocity and acceleration at either end of a camera flight.
+  const easing = (value) => T.MathUtils.smootherstep(value, 0, 1);
   function update(now) {
     if (flight) {
       const t = clamp((now - flight.start) / flight.duration, 0, 1);
@@ -272,6 +284,8 @@ export function cinemaCamera(element, invalidate) {
       return Boolean(flight);
     },
     destroy() {
+      events.abort();
+      controls.removeEventListener('change', invalidate);
       controls.dispose();
       element.removeEventListener('keydown', keyboard);
     },

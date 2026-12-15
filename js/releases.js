@@ -10,6 +10,8 @@ function isDate(key) {
 function validItem(item) {
   return (
     item &&
+    typeof item.id === 'string' &&
+    typeof item.poster === 'string' &&
     typeof item.title === 'string' &&
     item.title.length <= 100 &&
     !/[<>"\x00-\x1f]/.test(item.title) &&
@@ -47,8 +49,8 @@ function readSection(source, id) {
   return [...template.content.querySelectorAll('.bh-movie-box')]
     .map((card) => {
       const link = card.querySelector('a[title][href*="/movie/"]');
-      const id = link?.href.match(/\/movie\/([a-z0-9-]+)\/$/)?.[1] || '';
-      const title = link?.title.trim() || '';
+      const id = link?.getAttribute('href')?.match(/\/movie\/([a-z0-9-]+)\/$/)?.[1] || '';
+      const title = link?.getAttribute('title')?.trim() || '';
       const date = card.querySelector('time')?.getAttribute('datetime')?.slice(0, 10) || '';
       const image = card.querySelector('img[data-src]')?.getAttribute('data-src') || '';
       const poster = image.replace(/-\d+x\d+(?=\.[^.]+$)/, '').replace(/\/\/stat\d+\./, '//media5.');
@@ -56,6 +58,16 @@ function readSection(source, id) {
     })
     .filter((item) => item.title && item.id && validItem(item));
 }
+// Use snapshots by reference. New data from this tab or another tab
+// invalidates the derived catalogue without making a copy on each search.
+export function adoptReleases(event) {
+  if (event.key !== cacheKey && event.key !== null) return false;
+  const next = readCache();
+  if (event.newValue && next.updated <= listings.updated) return false;
+  listings = next;
+  return true;
+}
+
 let busy = false;
 export async function refreshReleases(onUpdate) {
   if (busy || Date.now() - listings.updated < interval) return;
@@ -76,7 +88,12 @@ export async function refreshReleases(onUpdate) {
       new Map([...listings.history, ...current, ...soon].map((item) => [item.id, item])).values(),
     ).slice(-140);
     const next = { current, soon, history, updated: Date.now() };
-    localStorage.setItem(cacheKey, JSON.stringify(next));
+    try {
+      localStorage.setItem(cacheKey, JSON.stringify(next));
+    } catch {
+      // Private browsing may disable writes. The current tab can still
+      // display the validated feed and use its in-memory refresh timestamp.
+    }
     listings = next;
     onUpdate();
   } catch {
@@ -85,13 +102,10 @@ export async function refreshReleases(onUpdate) {
     busy = false;
   }
 }
+const releaseDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 export function publicFilm(entry, today) {
   const upcoming = entry.date && entry.date > today;
-  const release = entry.date
-    ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }).format(
-        new Date(entry.date + 'T12:00:00'),
-      )
-    : '';
+  const release = entry.date ? releaseDate.format(new Date(entry.date + 'T12:00:00')) : '';
   return {
     id: entry.id,
     title: entry.title,

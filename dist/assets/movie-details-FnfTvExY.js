@@ -1,4 +1,4 @@
-import{e as C,h as T,j as y,c as M,a as k,i as t,k as E,l as U,n as S,o as n,p as u,d as m,b as w,q as j,r as A,m as P,t as I,s as R,f as V}from"./ui-B5_2vkOm.js";import{c as x,w as D,t as H,e as N}from"./trailers-D7nwF9sB.js";const e=C(new URLSearchParams(location.search).get("film"))??T,o=x(e),b=o?.kind??(o?.file?"Teaser":"Trailer"),L=new URLSearchParams(location.search).get("date");let c=y().includes(L)?L:y()[0];M("movies");document.title=`${e.title} | CineView`;document.querySelector("#main").innerHTML=`
+import{e as C,h as T,j as y,c as M,a as k,i as t,k as E,l as U,n as S,o as n,p as u,d as m,b as w,q as j,r as A,m as P,t as I,s as R,f as V}from"./ui-1dOIqv4L.js";import{c as x,w as D,t as H,e as N}from"./trailers-D7nwF9sB.js";const e=C(new URLSearchParams(location.search).get("film"))??T,o=x(e),b=o?.kind??(o?.file?"Teaser":"Trailer"),L=new URLSearchParams(location.search).get("date");let c=y().includes(L)?L:y()[0];M("movies");document.title=`${e.title} | CineView`;document.querySelector("#main").innerHTML=`
   <section class="film-hero">
     <img class="film-backdrop" src="${k(e,!0)}" alt="">
     <div class="shell">
