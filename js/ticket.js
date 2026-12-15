@@ -1,3 +1,4 @@
+import { ticketCalendar } from './calendar.js';
 import '../css/checkout.css';
 import QRCode from 'qrcode';
 import { dateLabel, findFilm, films, formatTime, money } from './data.js';
@@ -9,6 +10,11 @@ const main = document.querySelector('#main');
 const bookings = getBookings();
 const requested = new URLSearchParams(location.search).get('id');
 const booking = bookings.find((item) => item.id === requested);
+// Ticket pages may be restored after another tab or the checkout changes storage.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && JSON.stringify(getBookings()) !== JSON.stringify(bookings)) location.reload();
+});
+const totalFor = (item) => money(item.total, /^[A-Z]{3}$/.test(item.currency) ? item.currency : 'USD');
 const ticketDate = (item) =>
   dateLabel(item.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 if (booking) {
@@ -42,7 +48,7 @@ async function renderTicket(item) {
         <div class="ticket-information">
           <dl><div><dt>Showtime</dt><dd>${ticketDate(item)}<br>${formatTime(item.time)}</dd></div>
             <div><dt>Auditorium</dt><dd>${esc(item.room)}</dd></div><div><dt>Seats</dt><dd>${esc(item.seats.join(', '))}</dd></div>
-            <div><dt>Total</dt><dd>${money(item.total, /^[A-Z]{3}$/.test(item.currency) ? item.currency : 'USD')}</dd></div><div><dt>Guest</dt><dd>${esc(item.customer?.name ?? 'Guest')}</dd></div>
+            <div><dt>Total</dt><dd>${totalFor(item)}</dd></div><div><dt>Guest</dt><dd>${esc(item.customer?.name ?? 'Guest')}</dd></div>
             <div><dt>Booking ID</dt><dd>${esc(item.id)}</dd></div></dl>
         </div>
         <div class="ticket-code"><img id="qr" hidden width="156" height="156" alt="QR code for booking ${esc(item.id)}"><p id="qr-message" role="status"></p></div>
@@ -53,6 +59,15 @@ async function renderTicket(item) {
       <button class="button button-outline" id="print" disabled>${icon('printer')} Print ticket</button>
     </div>
   </section>`;
+  const calendar = ticketCalendar(item, film?.minutes);
+  if (calendar) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([calendar], { type: 'text/calendar;charset=utf-8' }));
+    link.download = 'CineView-' + item.id + '.ics';
+    link.className = 'button button-outline';
+    link.innerHTML = icon('calendar-days') + ' Add to calendar';
+    document.querySelector('.ticket-actions').append(link);
+  }
   const download = document.querySelector('#download');
   const print = document.querySelector('#print');
   const qr = document.querySelector('#qr');
@@ -103,7 +118,7 @@ function saveTicket(item, qr) {
     ['SHOWTIME', `${ticketDate(item)} · ${formatTime(item.time)}`],
     ['AUDITORIUM', item.room],
     ['SEATS', item.seats.join(', ')],
-    ['DEMO TOTAL', money(item.total, /^[A-Z]{3}$/.test(item.currency) ? item.currency : 'USD')],
+    ['DEMO TOTAL', totalFor(item)],
     ['GUEST', item.customer?.name ?? 'Guest'],
     ['BOOKING ID', item.id],
   ];

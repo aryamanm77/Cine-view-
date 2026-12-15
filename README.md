@@ -1,6 +1,6 @@
 # CineView
 
-CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian film catalogue and city-specific demo showtimes. Its WebGL auditorium contains 168 interactive seats across 12 raked rows. Select chairs in the 3D view or by seat number, then use any selected seat’s Preview button to see the screen from eye level. The same scene powers the overview, overhead and seated views. Supported trailer players are projected onto the screen at the correct depth and angle while the camera moves.
+CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian film catalogue and city-specific demo showtimes. Its WebGL auditorium contains 168 interactive seats across 12 raked rows. Compare the view from available seats before adding them. You can also revisit any selected seat with its Preview button. The same scene powers the overview, overhead and seated views. Supported trailer players are projected onto the screen at the correct depth and angle while the camera moves.
 
 ## Films and cities
 
@@ -11,7 +11,7 @@ CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian 
 
 ## December 2026 upgrade
 
-See [the before-and-after report](UPGRADE.md) for measured rendering costs, compatibility, testing and limits. The same six pages, demonstration checkout and browser storage keys are retained.
+See [the release report](RELEASE.md) and [the earlier rendering review](UPGRADE.md) for measured rendering costs, compatibility, testing and limits. The same six pages, demonstration checkout and browser storage keys are retained.
 
 - Search, genre, language and release tabs are reflected in the current catalogue URL. Use **Clear filters** to reset a search. The date is also retained when returning from seat selection.
 - The desktop booking panel lists each section, row range and price. The smaller layout uses a compact tier strip and scrollable selected seats. Each selected seat has a separate preview and remove action.
@@ -27,7 +27,7 @@ npm test
 npm run dev
 ```
 
-Open `http://localhost:3000/`. The **3D Cinema** link opens the Ramayana auditorium directly. For the full flow, use **Book tickets**, choose a date, venue and time, select seats, and use either demo payment option at checkout. The ticket can be printed or downloaded as a PNG.
+Open `http://localhost:3000/`. The **3D Cinema** link opens the Ramayana auditorium directly. For the full flow, use **Book tickets**, choose a date, venue and time, select seats, and use either demo payment option at checkout. Print your ticket, download a PNG or save the demo show as a private calendar event. Calendar downloads use Indian Standard Time for INR tickets.
 
 ## Deploy
 
@@ -44,6 +44,7 @@ Deploy the contents of `dist/`, including its license notices, to a static HTTPS
 - Tab to the canvas. Use the arrow keys to rotate, Shift plus arrow keys to pan, plus or minus to zoom and Home to reset.
 - Use the play control under the auditorium to start or stop the screen trailer. Trailers start muted. Use the speaker button while a trailer is playing to turn sound on or off. With reduced motion enabled, start playback using the play button. If a provider blocks playback, the screen reverts to the film artwork and the show summary offers the original trailer link.
 - Tap or click a chair to see its seat number, tier, price and availability. The arrows move one seat within the row. Select **Add** to confirm. Use **Preview** next to a selected seat to see its view. Use **×** beside that number to remove it.
+- Open **Preview seats in 3D** from Home or **Preview seats** in the film’s demo schedule. Choose a chair or use **Find seat** and the row and number selectors. **Preview** opens the camera without adding a ticket. Use the left and right comparison buttons, or press `[` and `]`, to skip to adjacent available seats. **Add seat** includes the seat in your total. The back arrow returns to the previous auditorium view.
 - In a seat preview, choose **Turn lights off** to dim the auditorium while keeping the cinema screen and aisle lights visible. Choose **Turn lights on** to restore the lighting.
 - On phones, the 3D auditorium opens above a compact selection tray. Use **Find seat** to choose a row and an exact seat number. In Overhead, look for the row letters and zoom in to reveal seat numbers. The cart stays available in fullscreen. On the home screen, swipe the featured artwork to switch films and use the filter icon to search or filter by genre and language.
 - Use **Graphics options** for automatic detection, four quality profiles, or a short frame-rate sample. Use the fullscreen control to expand the theatre. Reduced-motion preferences replace camera flights with direct transitions.

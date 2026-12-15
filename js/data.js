@@ -181,13 +181,23 @@ export function findFilm(id) {
     return { ...known, status: 'now' };
   return known;
 }
-export const money = (amount, currency = 'INR') =>
-  new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: currency === 'INR' && Number.isInteger(amount) ? 0 : 2,
-    minimumFractionDigits: currency === 'INR' && Number.isInteger(amount) ? 0 : 2,
-  }).format(amount);
+const currencyFormatters = new Map();
+export function money(amount, currency = 'INR') {
+  const digits = currency === 'INR' && Number.isInteger(amount) ? 0 : 2;
+  const key = currency + digits;
+  if (!currencyFormatters.has(key)) {
+    currencyFormatters.set(
+      key,
+      new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
+        style: 'currency',
+        currency,
+        maximumFractionDigits: digits,
+        minimumFractionDigits: digits,
+      }),
+    );
+  }
+  return currencyFormatters.get(key).format(amount);
+}
 export const duration = (min) => `${Math.floor(min / 60)}h ${min % 60}m`;
 export const formatTime = (time) => {
   const [hour, minute] = time.split(':').map(Number);

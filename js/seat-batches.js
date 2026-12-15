@@ -1,3 +1,4 @@
+import { shadeChair } from './house-details.js';
 import * as T from 'three';
 import { seats } from './seats.js';
 
@@ -12,12 +13,14 @@ export function createSeatBatches(scene, models, materials) {
   }));
   const levels = models.map((model) => {
     const indices = [];
+    const slots = new Int16Array(seats.length).fill(-1);
     const meshes = [];
     model.scene.traverse((part) => {
       if (!part.isMesh) return;
+      shadeChair(part);
       const mesh = new T.InstancedMesh(part.geometry, materials[part.name], chairs.length);
       mesh.name = part.name;
-      mesh.userData.seatIndices = indices;
+      mesh.userData.slots = slots;
       mesh.castShadow = ['Fabric', 'Shell'].includes(part.name);
       mesh.receiveShadow = true;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -28,7 +31,7 @@ export function createSeatBatches(scene, models, materials) {
       meshes.push(mesh);
       scene.add(mesh);
     });
-    return { indices, meshes, next: [] };
+    return { indices, meshes, slots, next: [] };
   });
 
   let dirty = true,
@@ -74,12 +77,14 @@ export function createSeatBatches(scene, models, materials) {
       const level = pixels < (high ? 27 : 40) ? 2 : high && pixels >= 72 ? 0 : 1;
       levels[level].next.push(i);
     }
-    for (const { indices, meshes, next } of levels) {
+    for (const { indices, meshes, slots, next } of levels) {
       const moved = indices.length !== next.length || next.some((id, i) => indices[i] !== id);
       if (!dirty && !moved) continue;
       if (moved) {
         indices.length = 0;
         indices.push(...next);
+        slots.fill(-1);
+        for (let i = 0; i < indices.length; i++) slots[indices[i]] = i;
       }
       for (const mesh of meshes) {
         mesh.count = indices.length;
@@ -102,7 +107,10 @@ export function createSeatBatches(scene, models, materials) {
   function replaceDetail(model) {
     const shapes = new Map();
     model.scene.traverse((part) => {
-      if (part.isMesh) shapes.set(part.name, part.geometry);
+      if (part.isMesh) {
+        shadeChair(part);
+        shapes.set(part.name, part.geometry);
+      }
     });
     for (const mesh of levels[0].meshes) {
       mesh.geometry = shapes.get(mesh.name) ?? mesh.geometry;

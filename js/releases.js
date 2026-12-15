@@ -3,6 +3,10 @@ const feedURL = 'https://www.bollywoodhungama.com/movies/';
 const cacheKey = 'cineview.releases.v2';
 const interval = 60 * 60 * 1000;
 
+function isDate(key) {
+  const date = new Date(key + 'T12:00:00Z');
+  return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === key;
+}
 function validItem(item) {
   return (
     item &&
@@ -13,7 +17,8 @@ function validItem(item) {
     /^https:\/\/(?:media|stat)\d+\.bollywoodhungama\.in\/wp-content\/uploads\/[\w./%+()-]+\.(?:jpe?g|webp|png)$/i.test(
       item.poster,
     ) &&
-    (!item.date || /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+    (!item.date ||
+      (typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && isDate(item.date)))
   );
 }
 function readCache() {

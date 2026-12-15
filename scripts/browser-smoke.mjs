@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 
 const playwright = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const { chromium } = playwright.chromium ? playwright : playwright.default;
@@ -86,6 +86,21 @@ try {
   await page.waitForFunction(() => document.querySelector('#seat-count')?.textContent === '2');
   await page.getByRole('button', { name: 'Confirm booking' }).click();
   assert.match(await page.locator('.checkout-total').innerText(), /₹360/);
+  // Write from a different browsing context to exercise a real storage event.
+  const other = await context.newPage();
+  await other.route('**/*', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
+  await other.goto(root);
+  const draft = await page.evaluate(() => JSON.parse(sessionStorage.getItem('cineview.draft.v1')));
+  await other.evaluate(({ key, seats }) => {
+    const [, , date, time] = key.split('|');
+    const ticket = { id: 'CV-CONFLICT', showKey: key, date, time, seats: seats.slice(0, 1) };
+    localStorage.setItem('cineview.bookings.v1', JSON.stringify([ticket]));
+  }, draft);
+  await page.locator('#pay:disabled').waitFor();
+  assert.ok((await page.locator('#checkout-message').innerText()).includes(ids[0]));
+  await other.evaluate(() => localStorage.removeItem('cineview.bookings.v1'));
+  await page.locator('#pay:enabled').waitFor();
+  await other.close();
   await page.getByLabel('Full name').fill('CineView Test');
   await page.getByLabel('Email address').fill('ticket@example.test');
   await page.getByText('Demo wallet', { exact: true }).click();
@@ -99,6 +114,13 @@ try {
   const download = await downloadPromise;
   assert.match(download.suggestedFilename(), /^CineView-CV-.*\.png$/);
   if (screenshots) await download.saveAs(`${screenshots}/downloaded-ticket.png`);
+  const calendarPromise = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Add to calendar' }).click();
+  const calendar = await calendarPromise;
+  assert.match(calendar.suggestedFilename(), /\.ics$/);
+  const contents = await readFile(await calendar.path(), 'utf8');
+  assert.ok(contents.includes('CLASS:PRIVATE') && contents.includes('Ramayana'));
+  assert.ok(contents.includes('DTSTART:') && contents.includes('No cinema admission'));
   await page.evaluate(() => {
     window.print = () => {
       document.body.dataset.printCalled = 'true';
@@ -127,6 +149,7 @@ try {
   });
   await navigate('ticket.html?id=CV-LEGACY');
   assert.match(await page.locator('.ticket-information').innerText(), /\$12\.00/);
+  assert.equal(await page.getByRole('link', { name: 'Add to calendar' }).count(), 0);
   await page.goto(bookingUrl);
   for (const id of ids)
     assert.match(await page.locator(`#seat-number option[value="${id}"]`).textContent(), /booked/);

@@ -1964,3 +1964,61 @@ body:has(dialog[open]) {
       border-color 0.16s;
   }
 }
+
+.hero-preview {
+  display: inline-flex;
+  gap: 9px;
+  min-height: 44px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 650;
+  color: #f4f5f8;
+  white-space: nowrap;
+}
+.hero-preview svg {
+  width: 18px;
+  height: 18px;
+}
+.hero-preview svg:first-child {
+  color: #ff7584;
+}
+.hero-preview svg:last-child {
+  width: 15px;
+  color: #c5c8d3;
+}
+.hero-copy .hero-preview {
+  margin-top: 8px;
+}
+.hero-preview:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.demo-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  justify-content: space-between;
+  align-items: center;
+}
+.demo-heading > div {
+  flex: 1 1 320px;
+}
+.demo-heading .hero-preview {
+  border: 1px solid #464751;
+  padding: 0 14px;
+  border-radius: 8px;
+}
+@media (max-width: 600px) {
+  .hero .hero-inner {
+    min-height: clamp(424px, 118vw, 546px);
+  }
+  .hero-copy .hero-preview {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) and (max-height: 680px) {
+  .hero .hero-inner {
+    min-height: 392px;
+  }
+}

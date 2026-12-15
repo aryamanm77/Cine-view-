@@ -1,5 +1,5 @@
 import '../css/checkout.css';
-import { dateLabel, formatTime, getShow, money, showParams } from './data.js';
+import { dateLabel, formatTime, getShow, money, showParams, tiers } from './data.js';
 import { confirmBooking, getDraft, inventory, showKey } from './booking-store.js';
 import { seatById } from './seats.js';
 import { cover, chrome, icon, icons } from './ui.js';
@@ -42,7 +42,7 @@ main.innerHTML = `<section class="shell flow">
         <div class="checkout-film"><img src="${cover(show.film)}" alt=""><div><h2>${show.film.title}</h2><p>${show.film.format} · ${show.film.language}</p></div></div>
         <p>${icon('map-pin')} ${show.theatre.name} · ${show.theatre.room}</p>
         <p>${icon('calendar-days')} ${dateLabel(show.date)} · ${formatTime(show.time)}</p>
-        <ul class="checkout-seats">${selection.map((seat) => `<li><span>Seat <strong>${seat.id}</strong> · ${seat.tier}</span><span>${money(seat.price)}</span></li>`).join('')}</ul>
+        <ul class="checkout-seats">${selection.map((seat) => `<li style="--tier:${tiers[seat.tier].color}"><span>Seat <strong>${seat.id}</strong> · ${seat.tier}</span><span>${money(seat.price)}</span></li>`).join('')}</ul>
         <div class="checkout-total"><strong>Total</strong><strong>${money(total)}</strong></div>
       </aside>
     </div>`
@@ -55,6 +55,26 @@ main.innerHTML = `<section class="shell flow">
 icons();
 
 const form = document.querySelector('#checkout-form');
+// Recheck an open checkout if a second tab books the same show.
+function reconcile() {
+  if (!form) return;
+  const current = inventory(show);
+  const taken = ids.filter((id) => current.get(id) !== 'available');
+  const validDraft = getDraft();
+  const changed = validDraft?.key !== showKey(show) || validDraft.seats.join(',') !== ids.join(',');
+  document.querySelector('#pay').disabled = Boolean(taken.length || changed);
+  document.querySelector('#checkout-message').textContent = taken.length
+    ? 'No longer available: ' + taken.join(', ') + '. Return to seats to update your selection.'
+    : changed
+      ? 'Your seat selection changed. Return to seats to review it.'
+      : '';
+}
+window.addEventListener('storage', (event) => {
+  if (!event.key || event.key === 'cineview.bookings.v1') reconcile();
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) reconcile();
+});
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const submit = document.querySelector('#pay');

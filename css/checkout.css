@@ -452,3 +452,34 @@ body[data-page='ticket'] .flow {
     gap: 5px;
   }
 }
+
+.checkout-seats li {
+  padding-left: 10px;
+  border-left: 3px solid var(--tier);
+  font-variant-numeric: tabular-nums;
+}
+.checkout-summary .checkout-total {
+  font-variant-numeric: tabular-nums;
+}
+.ticket-actions {
+  flex-wrap: wrap;
+}
+.ticket-information dd,
+.ticket-list h2 {
+  overflow-wrap: anywhere;
+}
+@media screen and (min-width: 900px) {
+  .checkout-summary {
+    position: sticky;
+    top: 22px;
+    align-self: start;
+  }
+  .ticket-actions .button {
+    min-height: 48px;
+  }
+}
+@media screen and (max-width: 760px) {
+  .ticket-actions > :first-child {
+    grid-column: 1/-1;
+  }
+}

@@ -49,7 +49,8 @@ document.querySelector('#main').innerHTML = `
       ? `<section class="shell showtimes" id="showtimes">
     <div class="city-heading"><h2 class="display">Showtimes</h2><button type="button" data-change-city>${icon('map-pin')} ${esc(cityName)} ${icon('chevron-down')}</button></div>
     <div id="live-listings"></div>
-    <div class="demo-heading"><h3>3D booking demo</h3><p>Try a seat preview with sample showtimes. Demo tickets can’t be used at a cinema.</p></div>
+    <div class="demo-heading"><div><h3>3D booking demo</h3><p>Choose a sample showtime to see the view from any seat. Demo tickets can’t be used at a cinema.</p></div>
+      <a class="hero-preview" id="preview-theatre" href="./booking.html?film=${film.id}&date=${day}">${icon('armchair')} Preview seats ${icon('arrow-right')}</a></div>
     <div class="date-list" aria-label="Screening date">
       ${dates()
         .map(
@@ -68,6 +69,7 @@ document.querySelector('#main').innerHTML = `
   ${clip ? `<dialog id="trailer" class="teaser-dialog" aria-labelledby="trailer-title"><div><h2 id="trailer-title">${film.title} · ${mediaLabel}</h2><button id="close-trailer" class="icon-button" aria-label="Close ${mediaLabel.toLowerCase()}">${icon('x')}</button></div><div class="trailer-media" id="trailer-media"></div>${clip.youtube ? `<a class="trailer-source" href="${watchUrl(clip)}" target="_blank" rel="noopener">Open on YouTube ${icon('arrow-up-right')}</a>` : ''}</dialog>` : ''}`;
 
 function showTheatres() {
+  document.querySelector('#preview-theatre').href = './booking.html?film=' + film.id + '&date=' + day;
   document.querySelector('#theatre-list').innerHTML = theatres
     .map(
       (theatre) => `

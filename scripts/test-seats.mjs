@@ -69,6 +69,53 @@ try {
   }
   controls.dispose();
   console.log('Passed ' + count + ' raycasts across all seats, three GLBs and four quality profiles.');
+  // Compare the accelerated picker with Three's exhaustive instance scan,
+  // including gaps, partial chairs and overlapping rows at oblique angles.
+  const { createSeatHitTest } = await server.ssrLoadModule('/js/seat-hit-test.js');
+  const pick = createSeatHitTest(layout.batches);
+  const ray = new T.Raycaster();
+  let matched = 0,
+    hits = 0;
+  for (const [x, y, z] of [
+    [0, 18, 0.01],
+    [-6, 5, 10],
+    [5, 4, -7],
+    [0, 6, 12],
+  ]) {
+    camera.position.set(x, y, z);
+    camera.lookAt(0, 1.6, 0);
+    layout.update(camera, 'High', 850, false);
+    for (let i = 0; i < 120; i++) {
+      ray.setFromCamera(new T.Vector2(((i % 12) - 5.5) / 6, (Math.floor(i / 12) - 4.5) / 5), camera);
+      const hit = ray.intersectObjects(layout.batches, false)[0];
+      const expected = hit ? seats[hit.object.userData.slots.indexOf(hit.instanceId)] : null;
+      assert.equal(pick(ray), expected, 'Mismatch at ' + [x, y, z, i].join(','));
+      if (hit) hits++;
+      matched++;
+    }
+  }
+  assert.ok(hits > 0 && hits < matched);
+  console.log('Matched Three.js on ' + hits + ' seat hits and ' + (matched - hits) + ' misses.');
+  const { ticketCalendar } = await server.ssrLoadModule('/js/calendar.js');
+  const demo = {
+    id: 'CV-TEST',
+    date: '2026-12-15',
+    time: '00:15',
+    currency: 'INR',
+    film: 'रामायण'.repeat(20) + '\nBEGIN:TEST',
+    theatre: 'Mumbai',
+    room: '1',
+    seats: ['F1', 'F2'],
+    email: 'private@example.com',
+  };
+  const calendar = ticketCalendar(demo, 165);
+  assert.ok(calendar.includes('DTSTART:20261214T184500Z'));
+  assert.ok(calendar.includes('DURATION:PT165M'));
+  assert.ok(calendar.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
+  assert.ok(!calendar.includes(demo.email) && !calendar.includes('\r\nBEGIN:TEST'));
+  assert.equal(ticketCalendar({ ...demo, currency: undefined }), null);
+  assert.equal(ticketCalendar({ ...demo, time: '28:61' }), null);
+  console.log('Passed calendar timezone, Unicode folding, privacy and legacy tests.');
   const memory = new Map();
   globalThis.localStorage = {
     getItem: (key) => memory.get(key) ?? null,

@@ -2,7 +2,7 @@ import distantSeatModel from '../assets/models/cinema-seat-distant.glb?url';
 import { createSeatBatches } from './seat-batches.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { numberPlates } from './house-details.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import seatModel from '../assets/models/cinema-seat.glb?url';
 import lightSeatModel from '../assets/models/cinema-seat-light.glb?url';
@@ -69,6 +69,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     roughness: 0.98,
   });
   const fabric = pbr(0xffffff, {
+    vertexColors: true,
     map: textures['fabric-albedo'],
     normalMap: textures['fabric-normal'],
     roughnessMap: textures['fabric-roughness'],
@@ -209,6 +210,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
   box(frame, room.screenWidth + 0.26, room.screenHeight + 0.26, 0.21, 0, room.screenY, room.screenZ - 0.11);
   box(charcoal, room.screenWidth + 0.5, 0.29, 1.28, 0, 0.145, room.screenZ + 0.64);
   box(timberEdge, shellW, 0.096, 0.08, 0, 0.07, room.screenZ + 1.12);
+  box(lowLight, room.screenWidth - 0.28, 0.014, 0.012, 0, 0.21, room.screenZ + 1.286);
   for (const sign of [-1, 1]) {
     for (let fold = 0; fold < 7; fold++) {
       const x = sign * (room.screenWidth / 2 + 0.2 + fold * 0.078);
@@ -233,6 +235,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
       });
       box(timber, 0.19, height, 0.089, sign * (side - 0.191), lower + height / 2, z - 0.85);
       box(timber, 0.185, 0.105, 1.75, sign * (side - 0.18), lower + 0.015, z);
+      box(lowLight, 0.016, 0.013, 1.55, sign * (side - 0.284), lower + 0.082, z);
       if (column % 3 === 1) {
         const base = Math.max(2.06, lower + 1.4);
         box(frame, 0.28, 0.73, 0.27, sign * (side - 0.25), base, z);
@@ -351,11 +354,29 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     );
   }
 
-  RectAreaLightUniformsLib.init();
+  // Low only needs the area light when the house lights are off. Keep
+  // the large BRDF tables out of the initial renderer download.
+  let lightReady = false,
+    lightRequest = null,
+    wantsBounce = false;
+  function prepareBounce() {
+    if (lightReady || lightRequest) return;
+    lightRequest = import('three/addons/lights/RectAreaLightUniformsLib.js')
+      .then(({ RectAreaLightUniformsLib }) => {
+        if (!T.UniformsLib.LTC_HALF_1) RectAreaLightUniformsLib.init();
+        lightReady = true;
+        bounce.visible = wantsBounce;
+        invalidate();
+      })
+      .catch(() => {
+        lightRequest = null;
+      });
+  }
   const bounce = new T.RectAreaLight(0xffe5c1, 4.5, room.screenWidth * 0.92, room.screenHeight * 0.92);
   bounce.position.set(0, room.screenY, room.screenZ + 0.13);
   bounce.lookAt(0, 2.2, 0);
   const ambient = new T.HemisphereLight(0xdedced, 0x7a4c41, 1.3);
+  bounce.visible = false;
   scene.add(bounce, ambient);
   const fill = new T.DirectionalLight(0xffe7d0, 1.05);
   fill.position.set(-1, 8.7, -5.5);
@@ -372,6 +393,7 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
   const chairMaterials = {
     Fabric: fabric,
     Shell: pbr(0xffffff, {
+      vertexColors: true,
       roughness: 0.72,
       normalMap: fabric.normalMap,
       normalScale: new T.Vector2(0.1, 0.1),
@@ -426,6 +448,8 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     }),
     seats.length,
   );
+  const plates = numberPlates();
+  scene.add(plates);
   const ledGeometry = new T.BoxGeometry(0.215, 0.027, 0.045);
   const markers = new T.InstancedMesh(
     ledGeometry,
@@ -442,7 +466,6 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     const { x, y, z } = seats[i];
     contacts.setMatrixAt(i, matrix.makeTranslation(x, y + 0.003, z - 0.025));
     markers.setMatrixAt(i, matrix.makeTranslation(x, y + 1.15, z + 0.306));
-    accents.setMatrixAt(i, matrix.makeTranslation(x, y + 1.115, z + 0.333).scale(vector(0, 0, 0)));
   }
   scene.add(contacts, markers, accents);
   accents.frustumCulled = false;
@@ -453,8 +476,9 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     focus: 0xffffff,
     hover: 0xffe3a4,
   };
-  const hiddenScale = new T.Vector3();
+  let dimmed = false;
   function updateIndicators(statuses, selected, hovered, focus) {
+    let active = 0;
     for (let i = 0; i < seats.length; i++) {
       const { id, x, y, z, tier } = seats[i];
       const accent = focus === id ? 'focus' : selected.has(id) ? 'selected' : hovered === id ? 'hover' : '';
@@ -462,13 +486,14 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
       seatInstances.setColor(i, cloth);
       markers.setColorAt(i, color.set(ledColors[accent || statuses.get(id)] ?? tiers[tier].color));
       // A short mint bar floats just above the selected chair back.
+      if (!accent) continue;
       matrix.makeTranslation(x, y + 1.17, z + 0.332);
-      if (!accent) matrix.scale(hiddenScale);
-      accents.setMatrixAt(i, matrix);
-      accents.setColorAt(i, color.setHex(ledColors[accent || 'selected']));
+      accents.setMatrixAt(active, matrix);
+      accents.setColorAt(active++, color.setHex(ledColors[accent]));
     }
     markers.instanceColor.needsUpdate = true;
-    accents.instanceColor.needsUpdate = true;
+    accents.count = active;
+    if (active) accents.instanceColor.needsUpdate = true;
     accents.instanceMatrix.needsUpdate = true;
   }
   function setLighting(lightsOff, lowQuality) {
@@ -480,15 +505,21 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     fill.intensity = lightsOff ? 0 : lowQuality ? 1.25 : 1.05;
     rearFill.intensity = lightsOff ? 0 : 0.76;
     // Keep the screen, exit signs and a faint path along the stairs visible.
-    bounce.visible = lightsOff || !lowQuality;
+    wantsBounce = lightsOff || !lowQuality;
+    if (wantsBounce) prepareBounce();
+    bounce.visible = lightReady && wantsBounce;
     bounce.intensity = lightsOff ? 2.6 : 4.5;
     stepLight.color.setRGB(...(lightsOff ? [0.45, 0.23, 0.076] : [2.35, 1.12, 0.35]));
     lowLight.color.setRGB(...(lightsOff ? [0.23, 0.11, 0.04] : [0.48, 0.25, 0.095]));
-    markers.visible = accents.visible = !lightsOff;
+    dimmed = lightsOff;
+    plates.material.color.setHex(lightsOff ? 0x3b3634 : 0xb6ab9e);
   }
 
   return {
     roof,
+    setAudienceView(seated) {
+      markers.visible = accents.visible = !seated && !dimmed;
+    },
     fill,
     seatInstances,
     loadDetail,

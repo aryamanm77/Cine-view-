@@ -34,8 +34,12 @@ function mount() {
             <button data-mode="overhead" aria-pressed="false">${icon('eye')} Overhead</button>
           </div>
           <div class="seat-camera-bar" id="seat-camera" hidden>
-            <button id="return-view">${icon('arrow-left')} Auditorium</button>
-            <div id="preview-seat"></div>
+            <button id="return-view" aria-label="Return to auditorium">${icon('arrow-left')} <span>Auditorium</span></button>
+            <div class="compare-controls" role="group" aria-label="Compare available seats in this row">
+              <button id="compare-prev" aria-label="Previous available seat">${icon('chevron-left')}</button>
+              <div id="preview-seat" aria-live="polite"></div>
+              <button id="compare-next" aria-label="Next available seat">${icon('chevron-right')}</button>
+            </div>
           </div>
           <div class="viewer-tools">
             <details class="graphics-picker"><summary aria-label="Graphics options">${icon('sliders-horizontal')}</summary>
@@ -66,10 +70,10 @@ function mount() {
             }
             <details class="viewer-help"><summary aria-label="Seat selection help">${icon('circle-help')}</summary>
               <div class="tool-panel">
-                <strong>Choose seats</strong><p>Tap a chair to check its number, then use the arrows to adjust and tap Add. Use Find seat for a specific row and number.</p>
-                <p>Tap Preview beside a selected seat to see the screen from that chair. Use × to remove the seat.</p>
+                <strong>Choose seats</strong><p>Tap a chair, then choose Preview or Add. Use Find seat for an exact number.</p>
+                <p>Use the arrows beside the seat number to compare available seats in the same row. Only Add changes your selection. Use × to remove a seat.</p>
                 <div class="seat-legend"><span>Available</span><span>Selected</span><span>Reserved</span><span>Booked</span></div>
-                <p>Drag to rotate. Pinch or scroll to zoom. Pan with two fingers or right-drag. Use arrow keys to rotate, Shift + arrows to pan, + / − to zoom and Home to reset.</p>
+                <p>Drag to rotate. Pinch or scroll to zoom. Pan with two fingers or right-drag. Use arrow keys to rotate, Shift + arrows to pan, + / − to zoom and Home to reset. In a seat preview, [ and ] compare nearby seats.</p>
               </div>
             </details>
           </div>
@@ -87,8 +91,13 @@ function mount() {
           <button id="prev-seat" aria-label="Previous seat">${icon('chevron-left')}</button>
           <div id="inspection" aria-live="polite"></div>
           <button id="next-seat" aria-label="Next seat">${icon('chevron-right')}</button>
+          <button id="try-seat" type="button">${icon('eye')} Preview</button>
           <button id="accept-seat"></button>
           <button id="dismiss-seat" aria-label="Cancel seat inspection">${icon('x')}</button>
+        </div>
+        <div id="trial" hidden>
+          <div><strong id="trial-name"></strong><small>Preview only</small></div>
+          <button type="button" id="add-preview"></button>
         </div>
         <div class="booking-cart" id="booking-cart">
           <h3>Your seats <span id="seat-count">0</span></h3>
@@ -117,6 +126,7 @@ function mount() {
             <label>Seat number<select id="seat-number" required></select></label>
             <button id="add-seat" type="submit" disabled>Add seat</button>
           </div>
+          <button type="button" id="finder-preview" hidden>${icon('eye')} <span></span></button>
           <div id="row-shortcuts"></div>
           <p id="finder-status" role="status"></p>
         </form>
@@ -194,7 +204,16 @@ function mount() {
   seatRow.addEventListener('change', updateSeatOptions);
   function updateAddButton() {
     $('add-seat').disabled = !seatNumber.value || seatNumber.selectedOptions[0]?.disabled;
+    $('finder-preview').hidden = !engine || unsupported || $('add-seat').disabled;
+    if (!$('finder-preview').hidden)
+      $('finder-preview').querySelector('span').textContent = 'Preview seat ' + seatNumber.value;
   }
+  $('finder-preview').onclick = () => {
+    const seat = seatById.get(seatNumber.value);
+    if (!seat || !engine || unsupported || status.get(seat.id) !== 'available') return;
+    picker.close();
+    preview(seat);
+  };
   function openSeatNumber(tier) {
     if (mode === 'seat') view(previewReturn);
     inspect(null);
@@ -266,6 +285,8 @@ function mount() {
     $('inspection').style.setProperty('--tier', tiers[seat.tier].color);
     $('prev-seat').disabled = !seat.col;
     $('next-seat').disabled = seat.col === seatRows[seat.row].length - 1;
+    $('try-seat').hidden = state !== 'available';
+    $('try-seat').setAttribute('aria-label', 'Preview seat ' + seat.id + ' before adding');
     const action = $('accept-seat');
     action.textContent =
       state === 'selected' ? `Preview ${seat.id}` : state === 'available' ? `Add ${seat.id}` : state;
@@ -273,15 +294,64 @@ function mount() {
   }
   $('prev-seat').onclick = () => inspect(seatRows[candidate.row][candidate.col - 1]);
   $('next-seat').onclick = () => inspect(seatRows[candidate.row][candidate.col + 1]);
+  $('try-seat').onclick = () => {
+    if (candidate) preview(candidate);
+  };
   $('dismiss-seat').onclick = () => inspect(null);
   $('accept-seat').onclick = () => {
     if (!candidate) return;
     if (chosen.has(candidate.id)) preview(candidate);
     else select(candidate);
   };
+  // The camera may inspect a seat without changing the persisted draft.
+  // Walk within its row, skipping unavailable seats in either direction.
+  function neighbor(direction) {
+    const current = seatById.get(viewing);
+    if (!current) return;
+    const row = seatRows[current.row];
+    for (let col = current.col + direction; row[col]; col += direction) {
+      if (status.get(row[col].id) === 'available') return row[col];
+    }
+  }
+  function syncPreview() {
+    const seated = mode === 'seat' && !unsupported;
+    const trial = seated && !chosen.has(viewing);
+    $('trial').hidden = !trial;
+    viewer.classList.toggle('trial-active', trial);
+    if (!seated) return;
+    const chair = seatById.get(viewing);
+    if (trial) {
+      $('trial-name').textContent = chair.tier + ' · ' + money(chair.price);
+      $('trial-name').style.color = tiers[chair.tier].color;
+      $('add-preview').textContent = 'Add seat ' + chair.id;
+    }
+    for (const [id, dir] of [
+      ['compare-prev', -1],
+      ['compare-next', 1],
+    ]) {
+      const seat = neighbor(dir);
+      const button = $(id);
+      button.disabled = !seat;
+      button.title = seat ? 'View from ' + seat.id : 'End of available seats';
+    }
+  }
+  for (const [id, dir] of [
+    ['compare-prev', -1],
+    ['compare-next', 1],
+  ]) {
+    $(id).onclick = () => {
+      const seat = neighbor(dir);
+      if (seat) preview(seat);
+    };
+  }
+  $('add-preview').onclick = () => {
+    if (mode === 'seat') select(seatById.get(viewing));
+    engine?.canvas.focus({ preventScroll: true });
+  };
   let cartKey;
   function update() {
     inspect(candidate);
+    syncPreview();
     const hideTrailerControls = !engine || unsupported || mode === 'overhead';
     if (trailerButton) trailerButton.hidden = hideTrailerControls;
     if (soundButton)
@@ -320,7 +390,7 @@ function mount() {
           .join('')
       : unsupported
         ? '<p>Choose a row and seat number above.</p>'
-        : '<p>Tap a chair to inspect it, then add it to preview.</p>';
+        : '<p>Tap a chair to preview the view or add it.</p>';
     pickedSeats.scrollLeft = scrollLeft;
     updateSeatOptions();
     icons();
@@ -375,7 +445,7 @@ function mount() {
     update();
   }
   function preview(seat) {
-    if (!engine || unsupported) return;
+    if (!engine || unsupported || !seat || status.get(seat.id) !== 'available') return;
     if (mode !== 'seat') previewReturn = mode;
     viewing = seat.id;
     view('seat');
@@ -383,7 +453,11 @@ function mount() {
       `<strong>Seat ${seat.id}</strong><span>${seat.tier} · ${money(seat.price)}</span>`;
     icons();
     engine.preview(seat);
-    announce(`Previewing the screen from seat ${seat.id}.`);
+    announce(
+      `Previewing seat ${seat.id}. ${chosen.has(seat.id) ? 'Selected.' : 'Add this seat to include it in your booking.'}`,
+    );
+    const chip = $('picked-seats').querySelector('[data-preview="' + seat.id + '"]');
+    if (chip) chip.parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
     engine.canvas.focus({ preventScroll: true });
   }
@@ -408,7 +482,7 @@ function mount() {
   function remove(id) {
     chosen.delete(id);
     if (last === id) last = [...chosen].at(-1) ?? null;
-    if (mode === 'seat' && !last) view(previewReturn);
+    if (mode === 'seat' && !last && id === viewing) view(previewReturn);
     else if (mode === 'seat' && last && id === viewing) preview(seatById.get(last));
     if (persist()) announce(`Seat ${id} removed.`);
     update();
@@ -530,6 +604,11 @@ function mount() {
   });
   document.addEventListener('fullscreenchange', fullscreenUI);
   document.addEventListener('keydown', (event) => {
+    if (mode === 'seat' && event.target === engine?.canvas && ['[', ']'].includes(event.key)) {
+      event.preventDefault();
+      preview(neighbor(event.key === '[' ? -1 : 1));
+      return;
+    }
     if (event.key !== 'Escape' || picker.open) return;
     const panel = viewer.querySelector('details[open]');
     if (panel) panel.open = false;
@@ -543,6 +622,10 @@ function mount() {
   });
   function syncInventory() {
     status = inventory(show);
+    if (mode === 'seat' && status.get(viewing) !== 'available') {
+      view(previewReturn);
+      announce('The previewed seat is no longer available.');
+    }
     const removed = [...chosen].filter((id) => status.get(id) !== 'available');
     if (removed.length) {
       for (const id of removed) chosen.delete(id);

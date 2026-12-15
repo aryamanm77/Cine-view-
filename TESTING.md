@@ -1,8 +1,24 @@
 # Testing results
 
+## 15 December 2026 release
+
+Read [RELEASE.md](RELEASE.md) for the comparison with 3a3ae54 and the test environment. Older sections below describe earlier builds. The current suite includes exact picking parity, a two-tab reservation conflict, private calendar downloads and a complete comparison journey before checkout.
+
+Run `npm test`, then `npm run build` and `npm run preview`. Install Playwright and Chromium separately for browser checks (`npm install --no-save --package-lock=false playwright` and `npx playwright install chromium`). In a second shell run the following in the project directory.
+
+```sh
+export CINEVIEW_URL=http://127.0.0.1:3000/
+for suite in smoke listings upgrade mobile-booking compare projection 3d touch render-cost
+do
+  node "scripts/browser-$suite.mjs" || exit 1
+done
+```
+
+Set `SOFTWARE_WEBGL=1` for Chromium software rendering, `CHROMIUM_BIN` for an existing browser executable and `SCREENSHOTS_DIR` to capture supported views. Playwright's synthetic storage tests run in fresh contexts. Use test data only.
+
 ## 14 December 2026 upgrade
 
-See [UPGRADE.md](UPGRADE.md) for the current release comparison, reproduction procedure and limitations. Run `npm test` after installing dependencies. It checks all seats with the three GLBs and verifies booking history preservation. Two additional Playwright checks cover catalogue state, storage denial and per-view rendering costs.
+See [UPGRADE.md](UPGRADE.md) for that release comparison, reproduction procedure and limitations. Run `npm test` after installing dependencies. It checks all seats with the three GLBs and verifies booking history preservation. Two additional Playwright checks cover catalogue state, storage denial and per-view rendering costs.
 
 ```sh
 node scripts/browser-upgrade.mjs

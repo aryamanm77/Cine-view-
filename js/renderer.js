@@ -150,6 +150,7 @@ export async function createTheatre({
     frame = 0;
     if (lost || disposed || !activeFilm || !layout) return;
     const continuous = controller.update(now) || now < runUntil || sample || projection?.needsFrames;
+    layout.setAudienceView(controller.mode === 'seat');
     layout.roof.visible = controller.camera.position.y < 8.23;
     layout.seatInstances.update(
       controller.camera,

@@ -82,7 +82,8 @@ function renderSlide() {
       .map((item) => `<span>${item.replace(' / ', ', ')}</span>`)
       .join('<b></b>')}</p>
     <div class="hero-actions"><a class="button button-primary" href="./movie-details.html?film=${film.id}#showtimes">${icon('ticket')} Book tickets</a>
-    <a class="button button-ghost" href="./movie-details.html?film=${film.id}${clip ? '#trailer' : ''}">${icon(clip ? 'play' : 'arrow-up-right')} ${clip ? 'Watch trailer' : 'Film details'}</a></div>`;
+    <a class="button button-ghost" href="./movie-details.html?film=${film.id}${clip ? '#trailer' : ''}">${icon(clip ? 'play' : 'arrow-up-right')} ${clip ? 'Watch trailer' : 'Film details'}</a></div>
+    <a class="hero-preview" href="./booking.html?film=${film.id}">${icon('armchair')} Preview seats in 3D ${icon('arrow-right')}</a>`;
   icons();
 }
 
@@ -148,7 +149,14 @@ function renderFilms() {
   }
   if (status === 'now') url.searchParams.delete('status');
   else url.searchParams.set('status', status);
-  if (url.href !== location.href) history.replaceState(history.state, '', url);
+  if (url.href !== location.href) {
+    // Safari can rate-limit history writes during rapid typing.
+    try {
+      history.replaceState(history.state, '', url);
+    } catch (error) {
+      if (error.name !== 'SecurityError') throw error;
+    }
+  }
   // Reuse decoded posters and their controls when narrowing or clearing a search.
   const results = matching.map((film) => {
     const key = JSON.stringify([
