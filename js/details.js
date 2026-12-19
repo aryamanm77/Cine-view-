@@ -28,7 +28,7 @@ document.querySelector('#main').innerHTML = `
   <section class="film-hero">
     <img class="film-backdrop" src="${cover(film, true)}" alt="">
     <div class="shell">
-      <div class="film-nav"><a class="back-link light" href="./movies.html${film.status === 'upcoming' ? '?status=upcoming' : ''}">${icon('arrow-left')} All movies</a>${saveButton(film, true)}</div>
+      <div class="film-nav"><a class="back-link light" href="./movies.html${film.groups ? '?status=marvel' : film.status === 'upcoming' ? '?status=upcoming' : ''}">${icon('arrow-left')} ${film.groups ? 'Marvel collection' : 'All movies'}</a>${saveButton(film, true)}</div>
       <div class="film-overview">
         <img class="details-poster" src="${cover(film)}" alt="">
         <div><p class="eyebrow hero-label"><span></span> ${film.status === 'now' ? film.year || 'FEATURED FILM' : `COMING ${film.release.toUpperCase()}`}</p>

@@ -16,7 +16,7 @@ try {
   await selected.focus();
   await page.keyboard.press('ArrowRight');
   assert.equal(await selected.getAttribute('data-slide'), '1');
-  assert.match(await page.locator('.hero-copy h1').textContent(), /Eetha/);
+  assert.match(await page.locator('.hero-copy h1').textContent(), /Ramayana/);
   await page.keyboard.press('ArrowLeft');
   assert.equal(await selected.getAttribute('data-slide'), '0');
   await page.locator('.quick-search').click();

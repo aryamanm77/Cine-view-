@@ -22,20 +22,38 @@ const screenshot = (name) =>
 try {
   await navigate('index.html');
   await page.locator('.hero-copy h1').waitFor();
-  assert.match(await page.locator('.hero-copy h1').innerText(), /ramayana/i);
+  assert.match(await page.locator('.hero-copy h1').innerText(), /avengers: doomsday/i);
+  const hero = page.locator('.hero');
+  assert.equal(await hero.locator('.hero-dot').count(), 4);
+  for (const link of await hero.locator('.hero-copy a').all()) {
+    assert.equal(new URL(await link.getAttribute('href'), root).searchParams.get('film'), 'avengers-doomsday-english');
+  }
   assert.equal(await page.locator('.poster-card').count(), 30);
+  const names = await page.locator('.poster-card h3').allTextContents();
+  assert.equal(new Set(names).size, 30);
+  assert.ok(names.includes('Jailer 2') && names.includes('Mirzapur: The Movie') && names.includes('Peddi'));
+  assert.ok(!names.includes('Lafange Ladke'));
+  const labels = await page.locator('.poster-copy p').allTextContents();
+  assert.equal(labels.length, 30);
+  assert.ok(labels.every((label) => label.endsWith('2026')));
   await screenshot('home');
   await page.getByRole('button', { name: 'Next featured movie' }).click();
-  await heading('Eetha').first().waitFor();
+  await page.locator('.hero[data-film=ramayana]').waitFor();
   await page.getByRole('button', { name: 'Previous featured movie' }).click();
+  for (const title of ['rrr', 'dangal', 'pushpa 2', 'jawan']) {
+    await page.getByRole('searchbox').fill(title);
+    assert.equal(await page.locator('.poster-card').count(), 0);
+  }
   await page.getByRole('searchbox').fill('drishyam');
   assert.equal(await page.locator('.poster-card').count(), 1);
   await page.getByRole('searchbox').fill('');
   await page.getByRole('combobox', { name: 'Genre', exact: true }).selectOption('Epic');
-  assert.deepEqual(await page.locator('.poster-card h3').allTextContents(), ['Ramayana', 'Kalki 2898 AD']);
+  assert.deepEqual(await page.locator('.poster-card h3').allTextContents(), ['Ramayana']);
   await page.getByRole('combobox', { name: 'Genre', exact: true }).selectOption('');
   await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('Tamil');
-  assert.deepEqual(await page.locator('.poster-card h3').allTextContents(), ['Ramayana', 'Kalki 2898 AD']);
+  const tamil = await page.locator('.poster-card h3').allTextContents();
+  assert.ok(['Ramayana', 'Jailer 2', 'Jana Nayagan'].every((title) => tamil.includes(title)));
+  assert.ok(!tamil.includes('Mirzapur: The Movie'));
   await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('');
   await page.getByRole('button', { name: 'Coming soon' }).click();
   assert.ok((await page.locator('.poster-card').count()) >= 1);

@@ -108,11 +108,12 @@ export function publicFilm(entry, today) {
   const release = entry.date ? releaseDate.format(new Date(entry.date + 'T12:00:00')) : '';
   return {
     id: entry.id,
+    year: entry.date ? Number(entry.date.slice(0, 4)) : undefined,
     title: entry.title,
     poster: entry.poster,
     release,
     status: upcoming ? 'upcoming' : 'now',
-    language: 'Hindi',
+    language: entry.id.endsWith('-english') ? 'English' : 'Hindi',
     genre: 'New release',
     format: '2D',
     source: 'https://www.bollywoodhungama.com/movie/' + entry.id + '/',

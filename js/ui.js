@@ -5,7 +5,11 @@ import { filmArtwork } from './data.js';
 // Use the publisher's full poster and retry its catalogue thumbnail if unavailable.
 const publisher = 'www.bollywoodhungama.com';
 const cdn = 'media5.bollywoodhungama.in';
-export const cover = (film, wide = false) => filmArtwork(film, wide).replace(publisher, cdn);
+export const cover = (film, wide = false) => {
+  const image = filmArtwork(film, wide);
+  // The publisher serves full-width cover photos on its primary domain.
+  return wide && film.backdrop ? image : image.replace(publisher, cdn);
+};
 document.addEventListener(
   'error',
   (event) => {

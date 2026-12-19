@@ -377,6 +377,7 @@ svg {
   max-width: 100%;
 }
 .hero-copy h1 {
+  text-wrap: balance;
   font-size: clamp(50px, 5.15vw, 90px);
   line-height: 1.08;
   letter-spacing: -0.05em;
@@ -2447,5 +2448,159 @@ body:has(dialog[open]) {
       transform: translateY(16px);
       opacity: 0.6;
     }
+  }
+}
+
+/* A separate film library keeps catalogue titles out of current showtimes. */
+.marvel-strip {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  gap: 6px;
+  min-height: clamp(80px, 8vw, 120px);
+  margin-bottom: clamp(15px, 2vw, 25px);
+  padding: 15px clamp(14px, 2vw, 30px);
+  background: #211016;
+  border: 1px solid #ffffff24;
+  border-radius: 10px;
+}
+.marvel-strip img, .marvel-strip::before {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -2;
+  width: min(82%, 980px);
+  height: 100%;
+  object-fit: cover;
+  object-position: center 35%;
+}
+.marvel-strip::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #211016 0%, #211016cf 14%, transparent 52%, #0b0c1044);
+}
+.marvel-strip strong {
+  display: block;
+  font-size: clamp(19px, 2.2vw, 32px);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.12;
+  text-shadow: 0 2px 8px #000;
+}
+.marvel-strip small {
+  display: block;
+  margin-top: 5px;
+  color: #f0e3e5;
+  font-size: clamp(12px, 1vw, 15px);
+}
+.marvel-strip svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: #17151c;
+  padding: 8px;
+}
+#marvel-series .marvel-strip {
+  min-height: clamp(114px, 14vw, 202px);
+  margin-bottom: 12px;
+}
+.series-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.series-filters button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #e2e2e7;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.series-filters button[aria-pressed='true'] {
+  border-color: #ff5d6e;
+  color: white;
+  background: #aa1831;
+}
+@media (max-width: 650px) {
+  .marvel-strip img, .marvel-strip::before {width: 75%;}
+  .marvel-strip::before {
+    background: linear-gradient(90deg, #211016 0%, #211016cb 30%, transparent 80%);
+  }
+  .marvel-strip small {max-width: 23ch;}
+  .series-filters {
+    display: grid;
+    grid-template-columns: repeat(6,1fr);
+    gap: 6px;
+    margin-bottom: 15px;
+  }
+  .series-filters button {
+    grid-column: span 2;
+    padding: 0 4px;
+    font-size: 14px;
+  }
+  .series-filters button:nth-child(n+4) {grid-column: span 3;}
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .marvel-strip img, .series-filters button {transition: transform 240ms var(--settle);}
+  a.marvel-strip:hover img {transform: scale(1.035);}
+  .series-filters button:hover {transform: translateY(-2px);}
+}
+
+/* Keep the headline and its artwork in the same space while images decode. */
+.hero-copy h1.film-title-art {
+  position: relative;
+  width: min(38vw, 480px);
+  aspect-ratio: 800 / 310;
+  display: grid;
+  align-content: center;
+  font-size: min(5vw, 75px);
+}
+.film-title-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px #000b);
+}
+.film-title-art.art-ready {
+  color: transparent;
+  text-shadow: none;
+}
+.hero[data-film='avengers-doomsday-english'] .hero-image {
+  object-position: center top;
+}
+@media (min-width: 761px) and (max-width: 970px) {
+  .hero-dots {
+    flex: 1;
+    min-width: 0;
+    margin-right: 12px;
+  }
+  .hero-dot {
+    width: auto;
+    flex: 1;
+  }
+  .slide-name small {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .hero-copy h1.film-title-art {
+    width: min(65vw, 295px);
+    font-size: min(9.5vw, 42px);
+  }
+  .hero[data-film='avengers-doomsday-english'] .hero-image {
+    height: 66%;
+  }
+  .hero[data-film='avengers-doomsday-english'] .hero-veil {
+    background: linear-gradient(0deg, var(--bg) 34%, #0b0c1088 51%, transparent 72%);
   }
 }

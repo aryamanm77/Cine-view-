@@ -1,25 +1,46 @@
+import { series, titleMatcher } from './marvel.js';
 import { adoptReleases, listings, refreshReleases } from './releases.js';
 import { cityName, listingsFor } from './city.js';
 import { savedIds, saveButton, paintSaved, bindSaved } from './saved.js';
-import { findFilm, catalogue, displayTitle, filmMetadata, films, languagesFor } from './data.js';
+import {
+  featuredFilms as featured,
+  findFilm,
+  catalogue,
+  displayTitle,
+  filmMetadata,
+  films,
+  languagesFor,
+} from './data.js';
 import { clipFor } from './trailers.js';
 import { cover, chrome, icon, icons } from './ui.js';
 
 const home = document.body.dataset.page === 'index';
 const main = document.querySelector('#main');
 const cityDirectory = listingsFor(cityName, { id: '', title: '' });
-const featured = [films[0], films[1], films[2]];
 let slide = 0;
 const params = new URLSearchParams(location.search);
-let status = ['theatres', 'upcoming', 'saved'].includes(params.get('status')) ? params.get('status') : 'now';
+let status = ['theatres', 'upcoming', 'saved', 'marvel'].includes(params.get('status'))
+  ? params.get('status')
+  : 'now';
+let selectedSeries = series.has(params.get('series')) ? params.get('series') : 'all';
 const cards = new Map();
+const bannerFilms = {
+  all: 'avengers-infinity-war',
+  avengers: 'avengers-endgame',
+  four: 'the-fantastic-four-first-steps',
+  xmen: 'x-men-apocalypse',
+  mcu: 'avengers-age-of-ultron',
+};
+const collectionTitle = '<strong>Marvel Collection</strong>';
+const bannerArt = (key) =>
+  '<img alt="" loading="lazy" src="' + cover(findFilm(bannerFilms[key]), true) + '">';
 
 chrome(home ? 'home' : 'movies');
 main.innerHTML = `
   ${
     home
       ? `<section class="hero" aria-roledescription="carousel" aria-label="Featured movies">
-    <div class="hero-images">${featured.map((film, i) => `<img class="hero-image" data-poster="${cover(film)}" src="${cover(film, true)}" alt="" ${i ? 'hidden loading="lazy"' : 'fetchpriority="high"'}>`).join('')}</div>
+    <div class="hero-images">${featured.map((film, i) => `<img class="hero-image" data-poster="${cover(film)}" src="${film.featureArt ?? cover(film, true)}" alt="" ${i ? 'hidden loading="lazy"' : 'fetchpriority="high"'}>`).join('')}</div>
     <div class="hero-veil"></div>
     <div class="shell hero-inner">
       <div id="hero-copy" class="hero-copy" aria-live="polite"></div>
@@ -60,6 +81,15 @@ main.innerHTML = `
           .join('')}</select>${icon('chevron-down')}</label>
       </div>
     </div>
+    <a class="marvel-strip" id="open-marvel" href="./movies.html?status=marvel">
+      ${bannerArt('all')}<div>${collectionTitle}<small>${catalogue().marvel.length} films · Explore all</small></div>${icon('arrow-right')}
+    </a>
+    <section id="marvel-series" aria-label="Marvel collection" hidden>
+      <div class="marvel-strip">${bannerArt(selectedSeries)}<div>${collectionTitle}<small id="marvel-count"></small></div></div>
+      <div class="series-filters" role="group" aria-label="Marvel series">
+        ${[...series].map(([key, label]) => `<button type="button" data-series="${key}" aria-pressed="false">${label}</button>`).join('')}
+      </div>
+    </section>
     <div id="filter-summary" hidden><span></span><button type="button" id="clear-filters">Clear filters ${icon('x')}</button></div>
     <div id="release-source" class="source-note" hidden><span></span><a target="_blank" rel="noopener noreferrer" href="${cityDirectory.inox || cityDirectory.search()}">Local showtimes ${icon('arrow-up-right')}</a></div>
     <div class="poster-grid" id="posters"></div>
@@ -92,7 +122,18 @@ function renderSlide() {
     <div class="hero-actions"><a class="button button-primary" href="./movie-details.html?film=${film.id}#showtimes">${icon('ticket')} Book tickets</a>
     <a class="button button-ghost" href="./movie-details.html?film=${film.id}${clip ? '#trailer' : ''}">${icon(clip ? 'play' : 'arrow-up-right')} ${clip ? 'Watch trailer' : 'Film details'}</a></div>
     <a class="hero-preview" href="./booking.html?film=${film.id}">${icon('armchair')} Preview seats in 3D ${icon('arrow-right')}</a>`;
-  icons(document.querySelector('#hero-copy'));
+  const copy = document.querySelector('#hero-copy');
+  if (film.titleArt) {
+    // Keep the text heading available during loading and on CDN failure.
+    const title = copy.querySelector('h1');
+    const logo = new Image();
+    logo.alt = '';
+    logo.addEventListener('load', () => title.classList.add('art-ready'), { once: true });
+    title.classList.add('film-title-art');
+    title.append(logo);
+    logo.src = film.titleArt;
+  }
+  icons(copy);
 }
 
 const filterIds = ['query', 'genre', 'language'];
@@ -105,18 +146,41 @@ const grid = document.querySelector('#posters');
 const summary = document.querySelector('#filter-summary');
 document.querySelector('#clear-filters').addEventListener('click', () => {
   for (const id of filterIds) document.getElementById(id).value = '';
+  selectedSeries = 'all';
   renderFilms();
   const query = document.querySelector('#query');
   (query.offsetWidth ? query : filtersToggle).focus();
 });
 function renderFilms() {
   const search = document.querySelector('#query').value.trim().toLowerCase();
+  const matches = titleMatcher(search);
+  const marvel = status === 'marvel';
+  document.querySelector('#open-marvel').hidden = status !== 'now' || Boolean(search);
+  document.querySelector('#marvel-series').hidden = !marvel;
+  if (!home) {
+    const title = marvel ? 'Marvel Collection | CineView' : 'Movies | CineView';
+    if (document.title !== title) document.title = title;
+  }
+  if (marvel) {
+    const image = document.querySelector('#marvel-series img');
+    const next = cover(findFilm(bannerFilms[selectedSeries]), true);
+    if (image.src !== next) {
+      image.style.visibility = '';
+      image.src = next;
+    }
+    document
+      .querySelectorAll('[data-series]')
+      .forEach((button) => button.setAttribute('aria-pressed', button.dataset.series === selectedSeries));
+  }
   const genre = document.querySelector('#genre').value;
   const language = document.querySelector('#language').value;
   filtersToggle.classList.toggle('filtered', Boolean(search || genre || language));
-  const pool = status === 'saved' ? savedIds().map(findFilm).filter(Boolean) : catalogue()[status];
+  const pool =
+    status === 'saved'
+      ? savedIds().map(findFilm).filter(Boolean)
+      : catalogue()[status === 'now' && search ? 'search' : status];
   const source = document.querySelector('#release-source');
-  source.hidden = status === 'now' || status === 'saved';
+  source.hidden = status === 'now' || status === 'saved' || marvel;
   if (!source.hidden) {
     const stamp = listings.updated
       ? new Intl.DateTimeFormat('en-IN', {
@@ -135,7 +199,8 @@ function renderFilms() {
   }
   const matching = pool.filter(
     (film) =>
-      displayTitle(film).toLowerCase().includes(search) &&
+      (!marvel || selectedSeries === 'all' || film.groups.includes(selectedSeries)) &&
+      matches(film, displayTitle(film)) &&
       (!genre || [film.genre, film.secondary].includes(genre)) &&
       (!language || languagesFor(film).includes(language)),
   );
@@ -144,6 +209,11 @@ function renderFilms() {
     .forEach((button) => button.setAttribute('aria-pressed', button.dataset.status === status));
   document.querySelector('#film-count').textContent =
     `${matching.length} ${matching.length === 1 ? 'film' : 'films'}`;
+  if (marvel) {
+    const count = document.querySelector('#film-count').textContent;
+    document.querySelector('#marvel-count').textContent =
+      count + ' · ' + (selectedSeries === 'mcu' ? 'Marvel Cinematic Universe' : 'By release year');
+  }
   const filtered = [search, genre, language].filter(Boolean);
   summary.hidden = !filtered.length;
   summary.querySelector('span').textContent =
@@ -157,6 +227,8 @@ function renderFilms() {
   }
   if (status === 'now') url.searchParams.delete('status');
   else url.searchParams.set('status', status);
+  if (marvel && selectedSeries !== 'all') url.searchParams.set('series', selectedSeries);
+  else url.searchParams.delete('series');
   if (url.href !== location.href) {
     // Safari can rate-limit history writes during rapid typing.
     try {
@@ -167,7 +239,7 @@ function renderFilms() {
   }
   // Reuse decoded posters and their controls when narrowing or clearing a search.
   const results = matching.map((film) => {
-    const upcoming = status === 'upcoming' || (status === 'saved' && film.status === 'upcoming');
+    const upcoming = status === 'upcoming' || film.status === 'upcoming';
     // A publisher snapshot replaces full records. Use a short key in the
     // typing path, and compare record identity only when the source changes.
     const key = (upcoming ? 'soon:' : 'now:') + film.id;
@@ -270,6 +342,12 @@ if (home) {
   );
   renderSlide();
 }
+document.querySelector('.series-filters').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-series]');
+  if (!button) return;
+  selectedSeries = button.dataset.series;
+  renderFilms();
+});
 document.querySelector('.lineup-tabs').addEventListener('click', (event) => {
   const tab = event.target.closest('[data-status]');
   if (!tab) return;

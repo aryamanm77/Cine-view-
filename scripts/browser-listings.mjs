@@ -33,6 +33,8 @@ try {
   await page.goto(root);
   await page.waitForFunction(() => localStorage.getItem('cineview.releases.v2'));
   assert.equal(await page.locator('.poster-card').count(), 30);
+  const top = await page.locator('.poster-card h3').allTextContents();
+  assert.ok(top.includes('Jailer 2') && !top.includes(current));
   await page.locator('[data-status=theatres]').tap();
   assert.equal(await page.locator('.poster-card h3').textContent(), current);
   current = 'replacement-release';
@@ -66,6 +68,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector('.location-link span')?.textContent === 'Bengaluru',
   );
+  await page.locator('.hero-dot[aria-label="Ramayana"]').tap();
   await page.locator('.hero-actions a').first().tap();
   await page.locator('.venue-browser summary').tap();
   assert.match(

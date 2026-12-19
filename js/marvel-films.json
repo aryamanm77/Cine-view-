@@ -1,0 +1,711 @@
+[
+  {
+    "id": "iron-man",
+    "title": "Iron Man",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt0371746",
+    "year": 2008,
+    "minutes": 126,
+    "secondary": "Adventure",
+    "youtube": "8ugaeA-nMTc",
+    "synopsis": "Held captive in a desert workshop, Tony Stark builds a suit of armour that changes the course of his life."
+  },
+  {
+    "id": "the-incredible-hulk",
+    "title": "The Incredible Hulk",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt0800080",
+    "year": 2008,
+    "minutes": 114,
+    "secondary": "Sci-Fi",
+    "youtube": "dz6eBeW19Lg",
+    "synopsis": "Bruce Banner searches for a cure while a soldier hunting him turns into an even greater threat."
+  },
+  {
+    "id": "iron-man-2",
+    "title": "Iron Man 2",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt1228705",
+    "year": 2010,
+    "minutes": 124,
+    "secondary": "Sci-Fi",
+    "youtube": "BoohRoVA9WQ",
+    "synopsis": "As his arc reactor slowly poisons him, Tony faces a rival armed with his father’s secrets."
+  },
+  {
+    "id": "thor",
+    "title": "Thor",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt0800369",
+    "year": 2011,
+    "minutes": 115,
+    "secondary": "Fantasy",
+    "youtube": "uHBnrJowBZE",
+    "synopsis": "Banished to Earth and stripped of his hammer, Thor must prove himself worthy of returning to Asgard."
+  },
+  {
+    "id": "captain-america-the-first-avenger",
+    "title": "Captain America: The First Avenger",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt0458339",
+    "year": 2011,
+    "minutes": 124,
+    "secondary": "Adventure",
+    "youtube": "W4DlMggBPvc",
+    "synopsis": "Steve Rogers volunteers for an experiment that turns him into a super soldier fighting HYDRA."
+  },
+  {
+    "id": "the-avengers",
+    "title": "The Avengers",
+    "groups": [
+      "mcu",
+      "avengers"
+    ],
+    "imdb": "tt0848228",
+    "year": 2012,
+    "minutes": 143,
+    "secondary": "Sci-Fi",
+    "youtube": "hIR8Ar-Z4hw",
+    "synopsis": "Nick Fury brings together six unlikely allies to stop Loki’s invasion of New York."
+  },
+  {
+    "id": "iron-man-3",
+    "title": "Iron Man 3",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt1300854",
+    "year": 2013,
+    "minutes": 130,
+    "secondary": "Adventure",
+    "youtube": "YLorLVa95Xo",
+    "synopsis": "A series of attacks forces Tony to hunt the Mandarin with little more than his ingenuity."
+  },
+  {
+    "id": "thor-the-dark-world",
+    "title": "Thor: The Dark World",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt1981115",
+    "year": 2013,
+    "minutes": 112,
+    "secondary": "Adventure",
+    "youtube": "npvJ9FTgZbM",
+    "synopsis": "When Jane Foster encounters an ancient weapon, Thor needs Loki’s help to save her."
+  },
+  {
+    "id": "captain-america-the-winter-soldier",
+    "title": "Captain America: The Winter Soldier",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt1843866",
+    "year": 2014,
+    "minutes": 136,
+    "secondary": "Adventure",
+    "youtube": "7SlILk2WMTI",
+    "synopsis": "A conspiracy inside S.H.I.E.L.D. brings Steve Rogers face to face with a ghost from his past."
+  },
+  {
+    "id": "guardians-of-the-galaxy",
+    "title": "Guardians of the Galaxy",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt2015381",
+    "year": 2014,
+    "minutes": 121,
+    "secondary": "Adventure",
+    "youtube": "2LIQ2-PZBC8",
+    "synopsis": "A stolen orb lands Peter Quill in trouble with a bounty hunter, a living tree and a deadly assassin."
+  },
+  {
+    "id": "avengers-age-of-ultron",
+    "title": "Avengers: Age of Ultron",
+    "groups": [
+      "mcu",
+      "avengers"
+    ],
+    "imdb": "tt2395427",
+    "year": 2015,
+    "minutes": 141,
+    "secondary": "Adventure",
+    "youtube": "JAUoeqvedMo",
+    "synopsis": "Tony and Bruce build an artificial intelligence that decides humanity itself is the greatest threat to peace."
+  },
+  {
+    "id": "ant-man",
+    "title": "Ant-Man",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt0478970",
+    "year": 2015,
+    "minutes": 117,
+    "secondary": "Comedy",
+    "youtube": "cx3joJnXydc",
+    "synopsis": "Scott Lang gets a second chance when Hank Pym recruits him for a heist on a microscopic scale."
+  },
+  {
+    "id": "captain-america-civil-war",
+    "title": "Captain America: Civil War",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt3498820",
+    "year": 2016,
+    "minutes": 147,
+    "secondary": "Sci-Fi",
+    "youtube": "dKrVegVI0Us",
+    "synopsis": "A dispute over who should control the Avengers divides the team just as Bucky Barnes resurfaces."
+  },
+  {
+    "id": "doctor-strange",
+    "title": "Doctor Strange",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt1211837",
+    "year": 2016,
+    "minutes": 115,
+    "secondary": "Adventure",
+    "youtube": "HSzx-zryEgM",
+    "synopsis": "An injured surgeon travels to Kathmandu and discovers the hidden dimensions of a mystic war."
+  },
+  {
+    "id": "guardians-of-the-galaxy-vol-2",
+    "title": "Guardians of the Galaxy Vol. 2",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt3896198",
+    "year": 2017,
+    "minutes": 137,
+    "secondary": "Adventure",
+    "youtube": "wUn05hdkhjM",
+    "synopsis": "Peter Quill finally meets his father, whose plans put the Guardians’ makeshift family at risk."
+  },
+  {
+    "id": "spider-man-homecoming",
+    "title": "Spider-Man: Homecoming",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt2250912",
+    "year": 2017,
+    "minutes": 133,
+    "secondary": "Adventure",
+    "youtube": "xEvV3OsE2WM",
+    "synopsis": "Peter Parker juggles high school and a dangerous investigation into a weapons dealer called the Vulture."
+  },
+  {
+    "id": "thor-ragnarok",
+    "title": "Thor: Ragnarok",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt3501632",
+    "year": 2017,
+    "minutes": 131,
+    "secondary": "Adventure",
+    "youtube": "ue80QwXMRHg",
+    "synopsis": "Stranded on Sakaar, Thor must escape a gladiator arena in time to save Asgard from Hela."
+  },
+  {
+    "id": "black-panther",
+    "title": "Black Panther",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt1825683",
+    "year": 2018,
+    "minutes": 135,
+    "secondary": "Adventure",
+    "youtube": "xjDjIWPwcPU",
+    "synopsis": "T’Challa returns to Wakanda to take the throne, only to face a challenger with a very different vision."
+  },
+  {
+    "id": "avengers-infinity-war",
+    "title": "Avengers: Infinity War",
+    "groups": [
+      "mcu",
+      "avengers"
+    ],
+    "imdb": "tt4154756",
+    "year": 2018,
+    "minutes": 149,
+    "secondary": "Adventure",
+    "youtube": "QwievZ1Tx-8",
+    "synopsis": "The Avengers and the Guardians race to keep Thanos from collecting all six Infinity Stones."
+  },
+  {
+    "id": "ant-man-and-the-wasp",
+    "title": "Ant-Man and the Wasp",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt5095030",
+    "year": 2018,
+    "minutes": 119,
+    "secondary": "Adventure",
+    "youtube": "UUkn-enk2RU",
+    "synopsis": "Hope and Scott venture into the Quantum Realm in search of Hope’s long-lost mother."
+  },
+  {
+    "id": "captain-marvel",
+    "title": "Captain Marvel",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt4154664",
+    "year": 2019,
+    "minutes": 124,
+    "secondary": "Adventure",
+    "youtube": "Z1BCujX3pw8",
+    "synopsis": "A warrior caught in a galactic conflict follows a trail of lost memories to Earth in 1995."
+  },
+  {
+    "id": "avengers-endgame",
+    "title": "Avengers: Endgame",
+    "groups": [
+      "mcu",
+      "avengers"
+    ],
+    "imdb": "tt4154796",
+    "year": 2019,
+    "minutes": 181,
+    "secondary": "Adventure",
+    "youtube": "TcMBFSGVi1c",
+    "synopsis": "Five years after the Snap, a discovery gives the surviving Avengers a chance to undo the devastation."
+  },
+  {
+    "id": "spider-man-far-from-home",
+    "title": "Spider-Man: Far from Home",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt6320628",
+    "year": 2019,
+    "minutes": 129,
+    "secondary": "Adventure",
+    "youtube": "LFoz8ZJWmPs",
+    "synopsis": "Peter’s school trip across Europe is interrupted by elemental attacks and a mysterious new ally."
+  },
+  {
+    "id": "black-widow",
+    "title": "Black Widow",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt3480822",
+    "year": 2021,
+    "minutes": 134,
+    "secondary": "Adventure",
+    "youtube": "ybji16u608U",
+    "synopsis": "Natasha Romanoff reunites with her estranged family to dismantle the Red Room."
+  },
+  {
+    "id": "shang-chi-and-the-legend-of-the-ten-rings",
+    "title": "Shang-Chi and the Legend of the Ten Rings",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt9376612",
+    "year": 2021,
+    "minutes": 132,
+    "secondary": "Adventure",
+    "youtube": "8YjFbMbfXaQ",
+    "synopsis": "A summons from his father draws Shang-Chi back into the secret world of the Ten Rings."
+  },
+  {
+    "id": "eternals",
+    "title": "Eternals",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt9032400",
+    "year": 2021,
+    "minutes": 156,
+    "secondary": "Adventure",
+    "youtube": "x_me3xsvDgk",
+    "synopsis": "Immortal protectors scattered across Earth reunite as an ancient danger returns."
+  },
+  {
+    "id": "spider-man-no-way-home",
+    "title": "Spider-Man: No Way Home",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt10872600",
+    "year": 2021,
+    "minutes": 148,
+    "secondary": "Adventure",
+    "youtube": "JfVOs4VSpmA",
+    "synopsis": "A spell meant to restore Peter Parker’s privacy opens a door to visitors from other universes."
+  },
+  {
+    "id": "doctor-strange-in-the-multiverse-of-madness",
+    "title": "Doctor Strange in the Multiverse of Madness",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt9419884",
+    "year": 2022,
+    "minutes": 126,
+    "secondary": "Adventure",
+    "youtube": "aWzlQ2N6qqg",
+    "synopsis": "Stephen Strange crosses realities with a young woman whose powers make her a target."
+  },
+  {
+    "id": "thor-love-and-thunder",
+    "title": "Thor: Love and Thunder",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt10648342",
+    "year": 2022,
+    "minutes": 119,
+    "secondary": "Adventure",
+    "youtube": "Go8nTmfrQd8",
+    "synopsis": "Thor reunites with Jane Foster, now wielding Mjolnir, to stop Gorr the God Butcher."
+  },
+  {
+    "id": "black-panther-wakanda-forever",
+    "title": "Black Panther: Wakanda Forever",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt9114286",
+    "year": 2022,
+    "minutes": 162,
+    "secondary": "Adventure",
+    "youtube": "_Z3QKkl1WyM",
+    "synopsis": "As Wakanda mourns its king, a hidden underwater nation emerges with an ultimatum."
+  },
+  {
+    "id": "ant-man-and-the-wasp-quantumania",
+    "title": "Ant-Man and the Wasp: Quantumania",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt10954600",
+    "year": 2023,
+    "minutes": 125,
+    "secondary": "Adventure",
+    "youtube": "ZlNFpri-Y40",
+    "synopsis": "Scott and his family are pulled into the Quantum Realm, where Kang offers a dangerous bargain."
+  },
+  {
+    "id": "guardians-of-the-galaxy-vol-3",
+    "title": "Guardians of the Galaxy Vol. 3",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt6791350",
+    "year": 2023,
+    "minutes": 150,
+    "secondary": "Adventure",
+    "youtube": "mbSjGjNeYnw",
+    "synopsis": "The Guardians undertake a rescue mission that uncovers the truth about Rocket’s childhood."
+  },
+  {
+    "id": "the-marvels",
+    "title": "The Marvels",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt10676048",
+    "year": 2023,
+    "minutes": 105,
+    "secondary": "Adventure",
+    "youtube": "wS_qbDztgVY",
+    "synopsis": "Carol Danvers, Monica Rambeau and Kamala Khan must work together when their powers start swapping their positions."
+  },
+  {
+    "id": "deadpool-wolverine",
+    "title": "Deadpool & Wolverine",
+    "groups": [
+      "mcu",
+      "xmen"
+    ],
+    "imdb": "tt6263850",
+    "year": 2024,
+    "minutes": 128,
+    "secondary": "Adventure",
+    "youtube": "73_1biulkYk",
+    "synopsis": "Wade Wilson recruits a reluctant Wolverine from another timeline to save the people he loves."
+  },
+  {
+    "id": "captain-america-brave-new-world",
+    "title": "Captain America: Brave New World",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt14513804",
+    "year": 2025,
+    "minutes": 119,
+    "secondary": "Adventure",
+    "youtube": "1pHDWnXmK7Y",
+    "synopsis": "Sam Wilson investigates an attack at the White House that threatens a fragile international agreement."
+  },
+  {
+    "id": "thunderbolts",
+    "title": "Thunderbolts*",
+    "groups": [
+      "mcu"
+    ],
+    "imdb": "tt20969586",
+    "year": 2025,
+    "minutes": 127,
+    "secondary": "Adventure",
+    "youtube": "-sAOWhvheK8",
+    "synopsis": "Trapped in a deadly operation, a group of former adversaries must trust each other to survive."
+  },
+  {
+    "id": "the-fantastic-four-first-steps",
+    "title": "The Fantastic Four: First Steps",
+    "groups": [
+      "mcu",
+      "four"
+    ],
+    "imdb": "tt10676052",
+    "year": 2025,
+    "minutes": 115,
+    "secondary": "Adventure",
+    "youtube": "pAsmrKyMqaA",
+    "synopsis": "Reed, Sue, Johnny and Ben face a cosmic visitor who announces that Galactus is coming for Earth."
+  },
+  {
+    "id": "x-men",
+    "title": "X-Men",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt0120903",
+    "year": 2000,
+    "minutes": 104,
+    "secondary": "Adventure",
+    "youtube": "s4Wqw8tqgdM",
+    "synopsis": "Rogue and Wolverine find refuge at Charles Xavier’s school as Magneto prepares a dangerous experiment."
+  },
+  {
+    "id": "x2-x-men-united",
+    "title": "X2: X-Men United",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt0290334",
+    "year": 2003,
+    "minutes": 133,
+    "secondary": "Sci-Fi",
+    "youtube": "KjzPi5hfv9c",
+    "synopsis": "An attack on the US president forces the X-Men into an uneasy alliance with Magneto."
+  },
+  {
+    "id": "x-men-the-last-stand",
+    "title": "X-Men: The Last Stand",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt0376994",
+    "year": 2006,
+    "minutes": 104,
+    "secondary": "Adventure",
+    "youtube": "X8ozc_dQprk",
+    "synopsis": "A treatment that suppresses mutant powers divides the community as Jean Grey returns transformed."
+  },
+  {
+    "id": "x-men-origins-wolverine",
+    "title": "X-Men Origins: Wolverine",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt0458525",
+    "year": 2009,
+    "minutes": 107,
+    "secondary": "Sci-Fi",
+    "youtube": "kd6zYnHwQWA",
+    "synopsis": "Logan’s quest for revenge draws him into the Weapon X programme and a confrontation with his brother."
+  },
+  {
+    "id": "x-men-first-class",
+    "title": "X-Men: First Class",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt1270798",
+    "year": 2011,
+    "minutes": 132,
+    "secondary": "Sci-Fi",
+    "youtube": "kyQKi5-k0UU",
+    "synopsis": "Charles Xavier and Erik Lehnsherr recruit a generation of young mutants during the Cuban Missile Crisis."
+  },
+  {
+    "id": "the-wolverine",
+    "title": "The Wolverine",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt1430132",
+    "year": 2013,
+    "minutes": 126,
+    "secondary": "Sci-Fi",
+    "youtube": "DwG56k6VGOE",
+    "synopsis": "An invitation to Japan brings Logan an offer to surrender his immortality."
+  },
+  {
+    "id": "x-men-days-of-future-past",
+    "title": "X-Men: Days of Future Past",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt1877832",
+    "year": 2014,
+    "minutes": 132,
+    "secondary": "Adventure",
+    "youtube": "gsjtg7m1MMM",
+    "synopsis": "Wolverine travels back to 1973 to prevent the rise of machines that hunt mutants."
+  },
+  {
+    "id": "deadpool",
+    "title": "Deadpool",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt1431045",
+    "year": 2016,
+    "minutes": 108,
+    "secondary": "Comedy",
+    "youtube": "9vN6DHB6bJc",
+    "synopsis": "A mercenary with extraordinary healing powers hunts the man responsible for his transformation."
+  },
+  {
+    "id": "x-men-apocalypse",
+    "title": "X-Men: Apocalypse",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt3385516",
+    "year": 2016,
+    "minutes": 144,
+    "secondary": "Adventure",
+    "youtube": "PfBVIHgQbYk",
+    "synopsis": "An ancient mutant awakens and recruits four powerful followers to remake the world."
+  },
+  {
+    "id": "logan",
+    "title": "Logan",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt3315342",
+    "year": 2017,
+    "minutes": 137,
+    "secondary": "Drama",
+    "youtube": "XaE_9pfybL4",
+    "synopsis": "An ageing Logan sets out to protect a young girl with abilities remarkably similar to his own."
+  },
+  {
+    "id": "deadpool-2",
+    "title": "Deadpool 2",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt5463162",
+    "year": 2018,
+    "minutes": 120,
+    "secondary": "Adventure",
+    "youtube": "20bpjtCbCz0",
+    "synopsis": "Wade assembles X-Force to protect a young mutant from a soldier sent back through time."
+  },
+  {
+    "id": "x-men-dark-phoenix",
+    "title": "X-Men: Dark Phoenix",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt6565702",
+    "year": 2019,
+    "minutes": 114,
+    "secondary": "Adventure",
+    "youtube": "1-q8C_c-nlM",
+    "synopsis": "A rescue mission in space unleashes a power inside Jean Grey that her friends struggle to contain."
+  },
+  {
+    "id": "the-new-mutants",
+    "title": "The New Mutants",
+    "groups": [
+      "xmen"
+    ],
+    "imdb": "tt4682266",
+    "year": 2020,
+    "minutes": 94,
+    "secondary": "Horror",
+    "youtube": "W_vJhUAOFpI",
+    "synopsis": "Five young mutants confined to a remote hospital discover what is really keeping them there."
+  },
+  {
+    "id": "fantastic-four-2005",
+    "title": "Fantastic Four",
+    "groups": [
+      "four"
+    ],
+    "imdb": "tt0120667",
+    "year": 2005,
+    "minutes": 125,
+    "secondary": "Adventure",
+    "youtube": "QIx2jkXYu34",
+    "synopsis": "A storm in space gives four astronauts extraordinary abilities and transforms their rival Victor von Doom."
+  },
+  {
+    "id": "fantastic-four-rise-of-the-silver-surfer",
+    "title": "Fantastic Four: Rise of the Silver Surfer",
+    "groups": [
+      "four"
+    ],
+    "imdb": "tt0486576",
+    "year": 2007,
+    "minutes": 92,
+    "secondary": "Adventure",
+    "youtube": "7whodtti908",
+    "synopsis": "A mysterious silver visitor interrupts Reed and Sue’s wedding with a warning of planetary destruction."
+  },
+  {
+    "id": "fantastic-four-2015",
+    "title": "Fantastic Four",
+    "groups": [
+      "four"
+    ],
+    "imdb": "tt1502712",
+    "year": 2015,
+    "minutes": 100,
+    "secondary": "Sci-Fi",
+    "youtube": "AAgnQdiZFsQ",
+    "synopsis": "Four explorers return from another dimension with altered bodies and a dangerous connection to the world they left behind."
+  },
+  {
+    "id": "avengers-secret-wars",
+    "title": "Avengers: Secret Wars",
+    "groups": [
+      "mcu",
+      "avengers"
+    ],
+    "imdb": "tt21361444",
+    "year": 2027,
+    "secondary": "Adventure",
+    "release": "December 2027",
+    "releaseDate": "2027-12-17",
+    "synopsis": "The next Avengers film after Doomsday brings the Multiverse Saga to a close. Marvel Studios has yet to reveal the full story."
+  }
+]

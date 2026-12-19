@@ -12,7 +12,7 @@ Read the [new engineering comparison](ADVANCED.md) and [test instructions](TESTI
 
 ## Films and cities
 
-- The Top 30 mixes recent releases and popular films. In Theatres and Coming Soon refresh from Bollywood Hungama on catalogue visits and hourly while the catalogue is visible. The last usable result is cached. The feed depends on public page markup and network access. The editorial selection does not certify local availability.
+- The Top 30 is a curated selection of popular 2026 films. Search includes other releases from 2026 onward and the Marvel collection. Earlier unrelated titles remain available through saved films and tickets. The featured carousel opens on Avengers: Doomsday, followed by Ramayana, Dhurandhar: The Revenge and Jailer 2. The release tabs use a separate schedule with a 19 December 2026 fallback, excluding identified streaming titles from In Theatres. In Theatres and Coming Soon refresh from Bollywood Hungama on catalogue visits and hourly while the catalogue is visible. The last usable result is cached. The feed depends on public page markup and network access. The editorial selection does not certify local availability.
 - Choose the city in the header to search, type a location, or select **Use my location**. This requires HTTPS or localhost, a browser that supports geolocation, and permission. Rounded coordinates go to BigDataCloud. The browser saves only the selected city. Mumbai is the initial demo city.
 - The cinema directory is a snapshot. Links open the operator’s site or a targeted showtime search. Google Maps provides broader coverage. Use the operator’s site for current venues, prices, dates and tickets.
 - Only the explicitly marked demo schedule enters the simulated 3D booking flow. A separate city identifier keeps local demo seat reservations apart.
@@ -113,3 +113,9 @@ node scripts/browser-groups.mjs
 ```
 
 Set `CHROMIUM_BIN` to use an existing Chromium executable. Set `SOFTWARE_WEBGL=1` to run the 3D script with SwiftShader. Set `SCREENSHOTS_DIR` to save screenshots. For another preview URL, set `CINEVIEW_URL` to its directory URL, including the final slash.
+
+## Marvel collection
+
+Open the banner above the Top 30 or visit `movies.html?status=marvel`. The collection covers all 39 released MCU features as of 19 December 2026, 13 earlier X-Men films and three earlier theatrical Fantastic Four releases. Avengers: Secret Wars is listed as upcoming. The series filters overlap. For example, Deadpool & Wolverine belongs to both the MCU and X-Men. Earlier Fox releases are separate from the MCU. The collection excludes television, shorts and unreleased productions without a confirmed theatrical date.
+
+The collection is editorial. Add records in `js/marvel-films.json` or tag existing records in `js/marvel.js` to preserve their booking IDs. Run `node scripts/browser-marvel.mjs` with Playwright and the preview server running to verify the collection.

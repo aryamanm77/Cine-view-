@@ -1,3 +1,6 @@
+import { marvelFilms, tagMarvel } from './marvel.js';
+import recentFilms from './recent-films.json';
+import blockbusters from './blockbusters.json';
 import popularFilms from './popular-films.json';
 import { listings, publicFilm } from './releases.js';
 import { cityName } from './city.js';
@@ -107,28 +110,131 @@ const legacyFilms = [
 ];
 
 const picks = popularFilms.map((film) => ({ ...film, status: 'now', language: 'Hindi', format: '2D' }));
-export const films = [...indianFilms, ...picks];
-// Rebuild only when the publisher snapshot changes or a new day starts in India.
+const recent = recentFilms.map((film) => ({
+  ...film,
+  year: Number(film.releaseDate.slice(0, 4)),
+  status: 'now',
+  format: '2D',
+  logline: film.synopsis,
+  source: 'https://www.bollywoodhungama.com/movie/' + film.id + '/',
+}));
+const releaseDates = new Map([
+  ['drishyam-the-conclusion', '2026-10-02'],
+  ['border-2', '2026-01-23'],
+  ['bhooth-bangla', '2026-04-17'],
+  ['mardaani-3', '2026-01-30'],
+  ['dhurandhar-the-revenge', '2026-03-19'],
+  ['ganesh-dust-to-stardust', '2026-12-11'],
+  ['eetha', '2026-12-04'],
+  ['maatrubhumi', '2026-12-04'],
+  ['gunmaaster-g9', '2026-11-27'],
+  ['yeh-prem-mol-liya', '2026-11-27'],
+  ['kaali-kheti', '2026-11-20'],
+  ['party-animals', '2026-11-20'],
+  ['ramayana', '2026-11-05'],
+]);
+export const films = [
+  ...indianFilms,
+  ...marvelFilms,
+  ...picks,
+  ...recent,
+  ...blockbusters.map((f) => ({ ...f, status: 'now', format: '2D' })),
+]
+  .map(tagMarvel)
+  .map((f) => (releaseDates.has(f.id) ? { ...f, releaseDate: releaseDates.get(f.id), year: 2026 } : f));
+const datedFilms = films
+  .filter((f) => f.releaseDate)
+  .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate));
+
+// This is an editorial selection. A publisher refresh only changes the release
+// tabs and can never displace a featured title with a less familiar release.
+const popularIds = [
+  'ramayana',
+  'avengers-doomsday-english',
+  'jailer-2',
+  'dhurandhar-the-revenge',
+  'drishyam-the-conclusion',
+  'dune-part-three-english',
+  'mirzapur-the-movie',
+  'hanuman-ansh',
+  'spider-man-brand-new-day-english',
+  'toxic',
+  'eetha',
+  'peddi',
+  'jana-nayagan',
+  'bethlehem-kudumba-unit',
+  'maatrubhumi',
+  'the-paradise',
+  'border-2',
+  'the-vvaan',
+  'dhamaal-4',
+  'awarapan-2',
+  'udta-teer',
+  'cocktail-2',
+  'patriot',
+  'bhooth-bangla',
+  'project-hail-mary-english',
+  'o-romeo',
+  'mardaani-3',
+  'yeh-prem-mol-liya',
+  'gunmaaster-g9',
+  'main-vaapas-aaunga',
+];
+const popular = popularIds.map((id) => films.find((film) => film.id === id));
+export const featuredFilms = [
+  'avengers-doomsday-english',
+  'ramayana',
+  'dhurandhar-the-revenge',
+  'jailer-2',
+].map((id) => popular.find((film) => film.id === id));
+
+// Keep archived titles addressable by ticket and saved ID. The publisher
+// sometimes omits dates on current releases, so also check re-release labels.
+function isRecent(film) {
+  return (film.year == null || film.year >= 2026) && !/re[- ]?release/i.test(film.id + ' ' + film.title);
+}
+const recentCatalogue = films.filter(isRecent);
+const collection = films
+  .filter((film) => film.groups)
+  .reverse()
+  .sort((a, b) => b.year - a.year || (b.releaseDate || '').localeCompare(a.releaseDate || ''));
 let catalogSource, catalogDay, cachedCatalog;
 export function catalogue() {
   const today = dateKey(new Date());
   if (catalogDay === today && catalogSource === listings) return cachedCatalog;
-  const current = listings.current.map((item) => findFilm(item.id));
-  const upcoming = listings.soon.filter((item) => item.date > today).map((item) => findFilm(item.id));
-  const featured = films.slice(0, 3);
-  const all = [
-    ...new Map(
-      [...featured, ...current, ...films.filter((f) => f.status === 'now')].map((f) => [f.id, f]),
-    ).values(),
-  ].slice(0, 30);
+  const current = listings.current
+    .map((item) => findFilm(item.id))
+    .filter((film) => isRecent(film) && film.status === 'now' && !film.streaming);
+  const upcoming = listings.soon
+    .filter((item) => item.date > today)
+    .map((item) => findFilm(item.id))
+    .filter(isRecent);
+  const local = datedFilms
+    .filter((film) => film.releaseDate <= today)
+    .map((film) => findFilm(film.id))
+    .filter((film) => isRecent(film) && film.status === 'now' && !film.streaming);
+  const now = popular.map((film) => findFilm(film.id));
+  // Keep the archive out of new releases while allowing explicit title searches.
+  const marvel = collection
+    .map((film) => findFilm(film.id))
+    .sort((a, b) => Number(a.status === 'upcoming') - Number(b.status === 'upcoming'));
+  const planned = marvel.filter((film) => film.status === 'upcoming');
+  const announced = upcoming.length
+    ? upcoming
+    : datedFilms.filter((film) => film.releaseDate > today).reverse();
+  const search = [
+    ...new Set([...now, ...current, ...local, ...recentCatalogue, ...marvel].map((film) => film.id)),
+  ]
+    .map(findFilm)
+    .filter((film) => film.status === 'now' || film.groups);
   catalogDay = today;
   catalogSource = listings;
   cachedCatalog = {
-    now: all,
-    theatres: current.length ? current : [films[2], films[1], picks[0], films[4], picks.at(-1)],
-    upcoming: upcoming.length
-      ? upcoming
-      : films.filter((f) => f.status === 'upcoming' && 'releaseDate' in f && f.releaseDate > today),
+    now,
+    search,
+    theatres: listings.current.length ? current : local.slice(0, 5),
+    marvel,
+    upcoming: [...announced, ...planned.filter((f) => !announced.some((item) => item.id === f.id))],
   };
   return cachedCatalog;
 }
