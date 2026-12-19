@@ -2558,7 +2558,7 @@ body:has(dialog[open]) {
 .hero-copy h1.film-title-art {
   position: relative;
   width: min(38vw, 480px);
-  aspect-ratio: 800 / 310;
+  aspect-ratio: 800 / 322;
   display: grid;
   align-content: center;
   font-size: min(5vw, 75px);
@@ -2597,10 +2597,12 @@ body:has(dialog[open]) {
     width: min(65vw, 295px);
     font-size: min(9.5vw, 42px);
   }
+  /* Keep the ensemble above the title even on short phone screens. */
   .hero[data-film='avengers-doomsday-english'] .hero-image {
-    height: 66%;
+    height: 57%;
+    mask-image: linear-gradient(black 68%, transparent);
   }
   .hero[data-film='avengers-doomsday-english'] .hero-veil {
-    background: linear-gradient(0deg, var(--bg) 34%, #0b0c1088 51%, transparent 72%);
+    background: linear-gradient(0deg, var(--bg) 43%, transparent 60%);
   }
 }
