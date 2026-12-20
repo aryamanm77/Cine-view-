@@ -312,7 +312,7 @@ async function startHomeIntro() {
   try {
     const { playEffect } = await import('./doomsday.js');
     if (!pending.signal.aborted && featured[slide].id === 'avengers-doomsday-english') {
-      playEffect(document.querySelector('.hero-actions a').href, featured[slide].releaseDate);
+      playEffect(document.querySelector('.hero-actions a').href);
     }
   } catch (error) {
     // The catalogue and booking controls must work even if the intro can't load.

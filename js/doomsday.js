@@ -1,110 +1,44 @@
 import '../css/doomsday.css';
 import { icon, icons } from './ui.js';
-import { theatres } from './data.js';
-import { countdownTarget, clockParts } from './doom-clock.js';
+import { createCollision } from './doom-collision.js';
 
-const labels = ['Months', 'Days', 'Hours', 'Minutes', 'Seconds'];
-const duration = 9900;
+const duration = 3650;
 
-// Animate compositor layers, leaving the catalogue mounted in place. The
-// animations are scoped to a single play and cancelled together on dismissal.
 function animateIntro(dialog) {
-  const tracks = [];
-  function track(node, frames, delay, ms, easing = 'linear') {
-    if (!node) return;
-    const animation = node.animate(frames, { duration: ms, delay, easing, fill: 'both' });
-    tracks.push(animation);
-    return animation;
-  }
-  const get = (selector) => dialog.querySelector(selector);
-  track(
-    get('.doom-wash'),
-    [
-      { opacity: 0 },
-      { opacity: 0.22, offset: 0.105 },
-      { opacity: 0.86, offset: 0.39 },
-      { opacity: 0.96, offset: 0.72 },
-      { opacity: 0.99 },
-    ],
-    640,
-    5350,
-  );
-  track(
-    get('.doom-energy'),
-    [
-      { opacity: 0, transform: 'translateY(15%) scale(1.15)' },
-      { opacity: 1, offset: 0.19 },
-      { opacity: 0.65, offset: 0.46 },
-      { opacity: 0, transform: 'translateY(-12%) scale(1.05)' },
-    ],
-    680,
-    4200,
-  );
-  track(
-    get('.doom-hands'),
-    [
-      { transform: 'translateY(108%)' },
-      { transform: 'translateY(-2%)', offset: 0.12, easing: 'ease-out' },
-      { transform: 'translateY(0)', offset: 0.19 },
-      { transform: 'translateY(0)', offset: 0.89, easing: 'ease-in' },
-      { transform: 'translateY(108%)' },
-    ],
-    980,
-    2850,
-  );
-  const clock = track(
-    get('.doom-clock'),
-    [
-      { opacity: 0 },
-      { opacity: 0, offset: 0.275 },
-      { opacity: 1, offset: 0.62 },
-      { opacity: 1, offset: 0.96 },
-      { opacity: 0 },
-    ],
-    0,
-    duration,
-  );
-  // The lower parts of the homepage break away first, under the green veil.
-  const blocks = [
-    '#open-marvel',
-    '#lineup .section-heading',
-    '.hero-controls',
-    '.hero-preview',
-    '.hero-actions',
-    '.hero-meta',
-    '.hero-story',
-    '#hero-copy h1',
-  ];
-  blocks.forEach((selector, i) => {
-    const sign = i % 2 ? 1 : -1;
-    track(
-      document.querySelector(selector),
+  const wash = dialog
+    .querySelector('.doom-wash')
+    .animate([{ opacity: 0 }, { opacity: 0.94, offset: 0.25 }, { opacity: 1 }], { duration, fill: 'both' });
+  const hands = [...dialog.querySelectorAll('.doom-hand')].map((hand, i) => {
+    const sign = i === 0 ? -1 : 1;
+    return hand.animate(
       [
-        { transform: 'none', opacity: 1 },
-        { transform: 'translate(0, 4vh) rotate(' + sign * 7 + 'deg)', opacity: 0.95, offset: 0.35 },
-        { transform: 'translate(' + sign * 12 + 'vw, 85vh) rotate(' + sign * 62 + 'deg)', opacity: 0 },
+        { transform: `translate(${sign * 48}%, 165%) rotate(${sign * -13}deg)`, opacity: 0 },
+        { transform: `translate(${sign * 29}%, 18%) rotate(${sign * -16}deg)`, opacity: 1, offset: 0.35 },
+        {
+          transform: `translate(${sign * 27}%, 12%) rotate(${sign * -15}deg)`,
+          opacity: 1,
+          offset: 0.51,
+          easing: 'ease-in',
+        },
+        { transform: `translate(${sign * -23}%, -9%) rotate(${sign * -27}deg)`, opacity: 1, offset: 0.674 },
+        { transform: `translate(${sign * 8}%, 20%) rotate(${sign * -18}deg)`, opacity: 0.8, offset: 0.75 },
+        { transform: `translate(${sign * 45}%, 120%) rotate(${sign * -8}deg)`, opacity: 0 },
       ],
-      1590 + i * 135,
-      1210,
-      'ease-in',
+      { duration, fill: 'both' },
     );
   });
-  return { tracks, clock };
+  return [wash, ...hands];
 }
 
-export function playEffect(showtimes, releaseDate) {
+export function playEffect(showtimes) {
   const dialog = document.createElement('dialog');
   dialog.className = 'doom-effect';
-  dialog.setAttribute('aria-label', 'Doomsday countdown');
+  dialog.setAttribute('aria-label', 'Doomsday animation');
   dialog.innerHTML = `
     <div class="doom-wash" aria-hidden="true"></div>
     <div class="doom-energy" aria-hidden="true"></div>
-    <div class="doom-hands" aria-hidden="true"></div>
-    <div class="doom-clock" aria-hidden="true">
-      <div>DOOMSDAY IS COMING</div>
-      <div class="doom-time">${labels.map((label) => '<span><b>00</b><small>' + label + '</small></span>').join('')}</div>
-      <div class="doom-target" hidden></div>
-    </div>
+    <div class="doom-hands" aria-hidden="true"><i class="doom-hand"></i><i class="doom-hand"></i></div>
+    <canvas class="doom-collision" aria-hidden="true"></canvas>
     <div class="doom-controls">
       <button type="button" data-skip>Skip</button>
       <button type="button" class="icon-button" data-close autofocus aria-label="Close effect">${icon('x')}</button>
@@ -115,8 +49,8 @@ export function playEffect(showtimes, releaseDate) {
       <a class="button" data-shows>Showtimes ${icon('arrow-right')}</a>
     </div>
     <p class="sr-only" role="status"></p>`;
-  const digits = dialog.querySelectorAll('.doom-time b');
-  const target = dialog.querySelector('.doom-target');
+  const canvas = dialog.querySelector('canvas');
+  let draw;
   const reveal = dialog.querySelector('h2');
   const actions = dialog.querySelector('.doom-actions');
   const skip = dialog.querySelector('[data-skip]');
@@ -130,21 +64,14 @@ export function playEffect(showtimes, releaseDate) {
   dialog.showModal();
 
   let tracks = [];
-  let dismissTimer, clockTimer, deadline;
-  const times = theatres.flatMap((theatre) => theatre.times);
-  function updateClock() {
-    clearTimeout(clockTimer);
-    if (document.hidden || !dialog.open || !reveal.hidden) return;
-    const now = Date.now();
-    if (now >= deadline.at) return finish();
-    clockParts(now, deadline.at).forEach((value, i) => {
-      const text = String(value).padStart(2, '0');
-      if (digits[i].textContent !== text) digits[i].textContent = text;
-    });
-    clockTimer = setTimeout(updateClock, ((deadline.at - now) % 1000) + 1);
+  let dismissTimer, frame;
+  function render() {
+    if (!dialog.open || document.hidden || !tracks.length) return;
+    draw(Number(tracks[0].currentTime) || 0);
+    frame = requestAnimationFrame(render);
   }
   function clearIntro() {
-    clearTimeout(clockTimer);
+    cancelAnimationFrame(frame);
     for (const track of tracks) track.cancel();
     tracks = [];
   }
@@ -178,34 +105,23 @@ export function playEffect(showtimes, releaseDate) {
     actions.hidden = true;
     skip.hidden = false;
     replay.textContent = 'Replay';
-    deadline = countdownTarget(Date.now(), releaseDate, times);
-    target.hidden = !deadline.demo;
-    target.textContent = deadline.demo
-      ? 'Next demo show · ' +
-        new Date(deadline.at).toLocaleTimeString('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          hour: 'numeric',
-          minute: '2-digit',
-          hour12: true,
-        }) +
-        ' IST'
-      : '';
-    status.textContent = deadline.demo ? target.textContent : 'Counting down to Doomsday on ' + releaseDate;
-    const intro = animateIntro(dialog);
-    tracks = intro.tracks;
-    const clock = intro.clock;
-    clock.onfinish = () => {
-      if (tracks.includes(clock) && dialog.open) finish();
+    draw ??= createCollision(canvas);
+    if (!draw) return finish();
+    status.textContent = 'Four universes converge';
+    tracks = animateIntro(dialog);
+    const lead = tracks[0];
+    lead.onfinish = () => {
+      if (tracks[0] === lead && dialog.open) finish();
     };
     syncVisibility();
   }
   function syncVisibility() {
-    clearTimeout(clockTimer);
+    cancelAnimationFrame(frame);
     for (const track of tracks) {
       if (document.hidden) track.pause();
       else if (track.playState === 'paused') track.play();
     }
-    if (!document.hidden && tracks.length) updateClock();
+    if (!document.hidden && tracks.length) render();
     scheduleDismiss();
   }
   const events = new AbortController();

@@ -1,7 +1,3 @@
-body:has(.doom-effect[open]) #lineup {
-  overflow: clip;
-}
-
 .doom-effect {
   position: fixed;
   inset: 0;
@@ -27,95 +23,51 @@ body:has(.doom-effect[open]) #lineup {
   pointer-events: none;
 }
 .doom-wash {
-  background: linear-gradient(178deg, #1d570c 0%, #174608 45%, #113209 100%);
+  background: radial-gradient(ellipse at 50% 48%, #1e4a16, #071609 69%, #020805);
 }
 .doom-energy {
+  opacity: 0.46;
   background:
     url('../assets/effects/veins.svg') center / cover,
-    radial-gradient(ellipse 62% 30% at 4% 92%, #49d016f0, transparent),
-    radial-gradient(ellipse 62% 30% at 96% 92%, #49d016f0, transparent);
+    radial-gradient(ellipse 55% 60% at 14% 92%, #4aae143d, transparent),
+    radial-gradient(ellipse 55% 60% at 86% 92%, #46de292f, transparent);
 }
 .doom-hands {
   position: absolute;
-  bottom: 0;
+  top: calc(48% - 0.14 * var(--stage));
   left: 50%;
-  margin-left: calc(-0.5 * var(--stage));
   width: var(--stage);
-  height: calc(0.5 * var(--stage));
+  height: calc(0.53 * var(--stage));
+  transform: translateX(-50%);
   pointer-events: none;
 }
-.doom-hands::before,
-.doom-hands::after {
-  content: '';
+.doom-hand {
   position: absolute;
-  bottom: -1%;
-  width: 50%;
+  width: 53%;
   height: 100%;
-  background: url('../assets/effects/hand.webp') center / contain no-repeat;
-  filter: contrast(1.5) brightness(1.15);
 }
-.doom-hands::before {
+.doom-hand:first-child {
   left: 0;
 }
-.doom-hands::after {
+.doom-hand:last-child {
   right: 0;
+}
+.doom-hand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/effects/hand.webp') center / contain no-repeat;
+  mask-image: linear-gradient(#000 80%, transparent 99%);
+}
+.doom-hand:last-child::before {
   transform: scaleX(-1);
 }
-.doom-clock {
+.doom-collision {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  font-size: clamp(16px, min(5.05vw, 6vh), 46px);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  font-weight: 500;
-}
-.doom-time {
-  display: flex;
-  align-items: start;
-  justify-content: center;
-  font-size: 1.56em;
-  line-height: 1.01;
-  font-variant-numeric: tabular-nums;
-}
-.doom-time span {
-  position: relative;
-  width: 1.24em;
-}
-.doom-time span + span {
-  margin-left: 0.5em;
-}
-.doom-time span + span::before {
-  content: ':';
-  position: absolute;
-  left: -0.25em;
-  transform: translateX(-50%);
-  top: -0.055em;
-}
-.doom-time b {
-  font-weight: 500;
-  letter-spacing: -0.045em;
-}
-.doom-time small {
-  display: block;
-  font-size: max(7px, 0.193em);
-  line-height: 1.5;
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.025em;
-  margin-top: 0.26em;
-}
-.doom-target {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  top: calc(100% + 1.4em);
-  font-size: max(11px, 0.41em);
-  letter-spacing: 0.01em;
-  color: #cfe9c7;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .doom-controls {
   display: contents;
@@ -159,7 +111,7 @@ body:has(.doom-effect[open]) #lineup {
   outline: 3px solid white;
   outline-offset: 3px;
 }
-.doom-finished :is(.doom-clock, .doom-hands, .doom-energy) {
+.doom-finished :is(.doom-collision, .doom-hands, .doom-energy) {
   display: none;
 }
 .doom-finished .doom-wash {
@@ -241,12 +193,6 @@ body:has(.doom-effect[open]) #lineup {
 @media (max-height: 500px) {
   .doom-actions {
     bottom: max(12px, env(safe-area-inset-bottom));
-  }
-  .doom-hands::before {
-    left: -9%;
-  }
-  .doom-hands::after {
-    right: -9%;
   }
   .doom-reveal {
     font-size: min(14vw, 22vh);

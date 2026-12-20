@@ -35,6 +35,6 @@ Official preview links and catalogue artwork URLs for each film are in `js/india
 - Posters and background stills are remotely hosted by [MetaHub](https://images.metahub.space/) and Moviebuff. The collection banner uses the Infinity War backdrop. Images and trailers belong to their respective owners, including Marvel Studios, Disney, 20th Century Studios, Sony and Universal. CineView is independent and unaffiliated. Remote assets require an internet connection and may be unavailable in some regions.
 - Avengers: Doomsday uses the matching portrait poster and wide backdrop hosted by [TMDB](https://www.themoviedb.org/movie/1003596-avengers-doomsday/images/backdrops) and the title artwork from [Disney Movies](https://movies.disney.com/avengers-doomsday). The images load from their respective CDNs. This product uses TMDB but is not endorsed or certified by TMDB.
 
-## Homepage countdown
+## Homepage Doomsday animation
 
-The [Cosmic Marvel recording of Google Search](https://x.com/cosmic_marvel/status/2113627054063436129) informed the timing and layout. CineView uses an original mechanical hand model rendered in Blender (see `scripts/render-hands.py`) and original light paths. No footage, sound, or artwork from the recording is bundled.
+The [Cosmic Marvel recording of Google Search](https://x.com/cosmic_marvel/status/2113627054063436129) informed the timing and layout. CineView uses an original mechanical hand model rendered in Blender (see `scripts/render-hands.py`) and original procedural planets, debris and light paths. No footage, sound, or artwork from the recording is bundled.
