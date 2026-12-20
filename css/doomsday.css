@@ -39,25 +39,24 @@
 }
 .doom-hand {
   position: absolute;
-  top: calc(48% - 0.165 * var(--stage));
-  width: calc(0.41 * var(--stage));
-  height: calc(0.615 * var(--stage));
+  bottom: calc(-0.04 * var(--stage));
+  width: calc(0.526 * var(--stage));
+  height: calc(0.79 * var(--stage));
   opacity: 0;
 }
 .doom-hand:first-child {
-  left: calc(50% - 0.361 * var(--stage));
-  transform-origin: 88% 27%;
+  left: calc(50% - 0.526 * var(--stage));
+  transform-origin: 64% 94%;
 }
 .doom-hand:last-child {
-  left: calc(50% - 0.049 * var(--stage));
-  transform-origin: 12% 27%;
+  left: 50%;
+  transform-origin: 36% 94%;
 }
 .doom-hand::before {
   content: '';
   position: absolute;
   inset: 0;
   background: url('../assets/effects/doom-steel-gauntlet.webp') center / contain no-repeat;
-  mask-image: linear-gradient(#000 80%, transparent 99%);
 }
 .doom-hand:last-child::before {
   transform: scaleX(-1);

@@ -201,9 +201,8 @@ function dustSprite() {
   return sprite;
 }
 
-// Track the outer rims with the tips of the gauntlets. Both surfaces
-// use the same positions and impact clock, including on resize.
-function moveHands(hands, size, radius, positions, t, contactTime, elapsed) {
+// Raise the arms into frame and keep their wrists at the bottom edge.
+function moveHands(hands, size, t, contactTime, elapsed) {
   const rise = ease((t - 0.37) / 1.36);
   const squeeze = ease((contactTime - 2.19) / (contactAt - 2.19));
   const retreat = ease((elapsed - 0.17) / 1.1);
@@ -211,16 +210,9 @@ function moveHands(hands, size, radius, positions, t, contactTime, elapsed) {
 
   hands.forEach((hand, side) => {
     const sign = side ? 1 : -1;
-    const upper = positions[side];
-    const lower = positions[side + 2];
-    const rim = Math.max(
-      sign * upper.x + radius * Math.cos(upper.yaw) * 0.73,
-      sign * lower.x + radius * Math.cos(lower.yaw) * 0.73,
-    );
-    const x = sign * size * (rim + (1 - rise) * 0.14 + 0.06 * recoil + 0.27 * retreat);
-    const midpoint = (upper.y + lower.y) * 0.5;
-    const y = size * (midpoint + 0.72 * (1 - rise) + 0.024 * (1 - squeeze) + 0.085 * recoil + 0.58 * retreat);
-    const angle = -sign * (13 + 15 * squeeze - 13 * recoil - 16 * retreat);
+    const x = sign * size * (0.064 - 0.031 * squeeze + 0.04 * (1 - rise) + 0.05 * recoil);
+    const y = size * (0.77 * (1 - rise) - 0.018 * squeeze + 0.05 * recoil + 0.76 * retreat);
+    const angle = -sign * (5 * squeeze - 6 * recoil);
     hand.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg)`;
     hand.style.opacity = ease((t - 0.42) / 0.35) * (1 - retreat);
   });
@@ -269,9 +261,10 @@ export function createCollision(canvas, handStage) {
     }
     const t = ms / 1000;
     const size = Math.min(w, h * 0.91, 680);
-    if (stageSize !== size) {
-      stageSize = size;
-      handStage.style.setProperty('--stage', `${size}px`);
+    const handSize = Math.min(size, h * 0.72);
+    if (stageSize !== handSize) {
+      stageSize = handSize;
+      handStage.style.setProperty('--stage', `${handSize}px`);
     }
     const unit = size * ratio;
     ctx.setTransform(unit, 0, 0, unit, cw / 2, ch * 0.48);
@@ -282,9 +275,8 @@ export function createCollision(canvas, handStage) {
     const orbit = tau * spinCount * ease(spinning);
     // Pause the inward motion while the set completes its three revolutions.
     const contactTime = Math.min(contactAt, t - spinLength * spinning);
-    const handTargets = worlds.map((_, index) => pose(contactTime, index, portraitSpread));
     const elapsed = Math.max(0, t - impact);
-    moveHands(hands, size, radius, handTargets, Math.min(t, impact), contactTime, elapsed);
+    moveHands(hands, handSize, Math.min(t, impact), contactTime, elapsed);
     if (t < impact) {
       const fade = ease((t - 0.16) / 0.52);
       const pressure = ease((contactTime - 2.3) / 0.16);
