@@ -1,4 +1,5 @@
 import '../css/doomsday.css';
+import wordmark from '../assets/effects/doomsday-wordmark.svg?url';
 import { icon, icons } from './ui.js';
 import { createCollision, impactTime } from './doom-collision.js';
 
@@ -14,11 +15,12 @@ export function playEffect() {
     <div class="doom-energy" aria-hidden="true"></div>
     <div class="doom-hands" aria-hidden="true"><i class="doom-hand"></i><i class="doom-hand"></i></div>
     <canvas class="doom-collision" aria-hidden="true"></canvas>
+    <div class="doom-title-shade" aria-hidden="true"></div>
     <div class="doom-controls">
       <button type="button" data-skip>Skip</button>
       <button type="button" class="icon-button" data-close autofocus aria-label="Close effect">${icon('x')}</button>
     </div>
-    <h2 hidden class="doom-reveal">DOOMSDAY IS HERE</h2>
+    <h2 hidden class="doom-reveal"><span class="sr-only">DOOMSDAY</span><img class="doom-wordmark" src="${wordmark}" alt="" /> <small>IS HERE</small></h2>
     <p class="sr-only" role="status"></p>`;
   const canvas = dialog.querySelector('canvas');
   const reveal = dialog.querySelector('h2');
@@ -58,6 +60,7 @@ export function playEffect() {
   }
   function showTitle() {
     if (!reveal.hidden) return;
+    dialog.classList.add('doom-title-visible');
     reveal.hidden = false;
     status.textContent = 'Doomsday is here';
   }
