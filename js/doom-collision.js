@@ -14,40 +14,57 @@ function emblem(index) {
   const ctx = sprite.getContext('2d');
   ctx.translate(96, 96);
   ctx.scale(80, 80);
-  const surface = ctx.createRadialGradient(-0.22, -0.27, 0.01, 0, 0, 1);
-  surface.addColorStop(0, '#f6ffdb');
-  surface.addColorStop(0.68, '#d6ff9f');
-  surface.addColorStop(1, '#9fe85f');
+  const surface = ctx.createRadialGradient(-0.17, -0.24, 0.03, 0, 0, 1);
+  surface.addColorStop(0, '#f1ffce');
+  surface.addColorStop(0.75, '#ddffa6');
+  surface.addColorStop(0.96, '#c5f985');
+  surface.addColorStop(1, '#b6f274');
   ctx.fillStyle = surface;
   ctx.beginPath();
-  ctx.arc(0, 0, 0.97, 0, tau);
+  ctx.arc(0, 0, 0.98, 0, tau);
   ctx.fill();
-  ctx.fillStyle = ctx.strokeStyle = '#203f11';
-  ctx.lineWidth = 0.078;
+  const ink = '#2c4d0b';
+  ctx.fillStyle = ctx.strokeStyle = ink;
+  ctx.lineWidth = [0.09, 0.073, 0.14, 0.108][index];
   ctx.beginPath();
-  ctx.arc(0, 0, 0.61, 0, tau);
+  if (index === 0) ctx.arc(0.015, 0.02, 0.59, -1.49, 1.92);
+  else ctx.arc(0, 0, 0.65, 0, tau);
   ctx.stroke();
   if (index === 0) {
-    // Avengers A with its rightward arrow cut into the crossbar.
+    // Leave the lower-left break in the ring for the extended A stroke.
+    ctx.beginPath();
+    ctx.arc(0.015, 0.02, 0.59, 2.53, 4.65);
+    ctx.stroke();
     ctx.fill(
       new Path2D(
-        'M-.65 .67 L.06 -.78 H.26 L.42 .42 H.14 L.09 .16 H-.15 L-.41 .67 Z M-.02 -.03 H.06 L.03 -.32 Z M-.17 .01 H.23 V-.12 L.46 .12 .24 .35 V.23 H-.27 Z',
+        'M-.62 .69 L.085 -.75 H.245 L.44 .47 H.235 L.166 .13 L.003 .13 L-.398 .69 Z M.065 -.063 H.135 L.095 -.31 Z',
       ),
       'evenodd',
     );
+    ctx.strokeStyle = '#ddffa6';
+    ctx.lineWidth = 0.04;
+    const arrow = new Path2D('M-.18 .024 H.153 V-.084 L.365 .114 .167 .285 V.192 H-.265 Z');
+    ctx.fill(arrow);
+    ctx.stroke(arrow);
   } else if (index === 1) {
-    ctx.lineWidth = 0.126;
+    ctx.lineWidth = 0.11;
     ctx.lineJoin = 'round';
-    ctx.stroke(new Path2D('M.20 .62 V-.54 L-.45 .23 H.55'));
+    ctx.stroke(new Path2D('M.28 .61 V-.54 L-.43 .21 H.57'));
   } else if (index === 2) {
-    ctx.lineWidth = 0.24;
-    ctx.stroke(new Path2D('M-.43 -.43 L.43 .43 M.43 -.43 L-.43 .43'));
+    ctx.lineWidth = 0.235;
+    ctx.stroke(new Path2D('M-.46 -.46 L.46 .46 M.46 -.46 L-.46 .46'));
   } else {
+    ctx.fill(
+      new Path2D(
+        'M0 -.54 Q.19 -.59 .36 -.46 L.48 -.54 L.52 -.32 .58 -.16 .51 .19 .38 .33 .31 .48 0 .59 -.31 .48 -.38 .33 -.51 .19 -.58 -.16 -.52 -.32 -.48 -.54 -.36 -.46 Q-.19 -.59 0 -.54 Z',
+      ),
+    );
+    ctx.strokeStyle = '#ddffa6';
     ctx.lineWidth = 0.055;
     ctx.lineJoin = 'round';
     ctx.stroke(
       new Path2D(
-        'M0 -.53 L.24 -.49 .39 -.57 .45 -.29 .53 -.08 .46 .27 .26 .48 0 .56 -.26 .48 -.46 .27 -.53 -.08 -.45 -.29 -.39 -.57 -.24 -.49 Z M-.32 -.31 L-.23 -.07 0 .07 .23 -.07 .32 -.31 M-.42 .02 L-.22 .11 -.12 .27 -.33 .20 Z M.42 .02 L.22 .11 .12 .27 .33 .20 Z M-.26 .46 L-.12 .30 0 .36 .12 .30 .26 .46',
+        'M-.39 -.45 Q0 -.64 .39 -.45 L.31 -.26 .29 -.11 .12 .02 .11 .11 0 .17 -.11 .11 -.12 .02 -.29 -.11 -.31 -.26 Z M-.55 .04 L-.41 -.035 -.26 .02 -.12 .15 -.24 .24 -.4 .16 Z M.55 .04 L.41 -.035 .26 .02 .12 .15 .24 .24 .4 .16 Z M-.46 .21 L-.29 .34 -.24 .46 -.12 .47 -.09 .32 0 .27 .09 .32 .12 .47 .24 .46 .29 .34 .46 .21 M-.14 .53 L0 .56 .14 .53',
       ),
     );
   }
@@ -65,21 +82,35 @@ function emblem(index) {
 }
 
 function corona(ctx, x, y, r, t, offset) {
-  ctx.beginPath();
-  for (let i = 0; i < 34; i++) {
-    const angle = (i * tau) / 34 + t * 0.36 + offset;
-    const flicker = Math.sin(i * 4.19 + offset + t * 15);
-    const jagged = i % 2 ? 1.04 : 1.44 + 0.24 * flicker;
-    const radius = r * jagged;
-    ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+  // Each bolt has a sharp point and a bent shoulder, so the outline
+  // reads as lightning instead of evenly spaced teeth.
+  for (const layer of [0, 1]) {
+    ctx.beginPath();
+    for (let i = 0; i < 13; i++) {
+      const start = (i * tau) / 13 + t * (layer ? -0.1 : 0.15) + offset + layer * 0.23;
+      const flicker = Math.sin(i * 4.19 + offset + t * 10);
+      const points = [
+        [0, 1.37],
+        [0.34, 1.28],
+        [0.49, 1.66 + 0.25 * flicker],
+        [0.72, 1.36],
+      ];
+      for (const [phase, radius] of points) {
+        const angle = start + (phase * tau) / 13;
+        const reach = r * radius * (layer ? 0.9 : 1);
+        ctx.lineTo(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+      }
+    }
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = layer ? '#abfa4da6' : '#75d527a0';
+    ctx.lineWidth = r * (layer ? 0.046 : 0.083);
+    ctx.stroke();
+    if (!layer) {
+      ctx.fillStyle = '#75d8333a';
+      ctx.fill();
+    }
   }
-  ctx.closePath();
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = '#8af038';
-  ctx.lineWidth = r * 0.057;
-  ctx.stroke();
-  ctx.fillStyle = '#69db2739';
-  ctx.fill();
 }
 
 export function createCollision(canvas) {
@@ -116,6 +147,7 @@ export function createCollision(canvas) {
     const unit = Math.min(w, h * 0.91, 680) * ratio;
     ctx.setTransform(unit, 0, 0, unit, cw / 2, ch * 0.48);
     ctx.clearRect(-cw / unit, -ch / unit, (2 * cw) / unit, (2 * ch) / unit);
+    const portraitSpread = 1.1 + 1.15 * clamp((h / w - 1) / 0.9);
     const crush = ease((t - 1.85) / (impact - 1.85));
     if (t < impact) {
       const fade = ease((t - 0.2) / 0.48);
@@ -127,11 +159,12 @@ export function createCollision(canvas) {
           0.52 * (1 - arrive) +
           0.12 * Math.sin(t * 1.6) +
           crush * 0.28;
-        const distance = (0.305 + 0.13 * (1 - arrive)) * (1 - 0.92 * crush);
+        const distance = (0.344 + 0.065 * (1 - arrive)) * (1 - 0.92 * crush);
         const x = Math.cos(angle) * distance,
-          y = Math.sin(angle) * distance * 1.19;
-        const r = 0.117 * (1 - 0.46 * crush ** 3);
-        halo(x, y, r * 2.12, '#acff63', fade * (0.75 + 0.25 * crush));
+          y = Math.sin(angle) * distance * portraitSpread;
+        const r = 0.111 * (1 - 0.46 * crush ** 3);
+        halo(x, y, r * 2.28, '#a0fa43', fade * (0.82 + 0.18 * crush));
+        halo(x, y, r * 1.51, '#e4ffa5', fade * 0.86);
         ctx.globalAlpha = fade * (0.84 + 0.16 * Math.sin(t * 16 + i));
         corona(ctx, x, y, r, t, i);
         ctx.globalAlpha = fade;
