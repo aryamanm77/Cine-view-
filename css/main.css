@@ -2608,14 +2608,20 @@ body:has(dialog[open]) {
 }
 
 #play-effect {
-  display: inline-grid;
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: calc(12px + max(var(--bottom), env(safe-area-inset-bottom)));
+  transform: translateX(-50%);
+  display: grid;
   place-items: center;
-  width: 48px;
-  min-height: 48px;
-  margin-inline-start: 12px;
-  padding: 3px;
-  vertical-align: middle;
-  border-radius: 12px;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: 1px solid #478d51;
+  border-radius: 50%;
+  background: #101a15;
+  box-shadow: 0 4px 16px #0009;
 }
 #play-effect img {
   display: block;
@@ -2623,8 +2629,9 @@ body:has(dialog[open]) {
   height: 42px;
   filter: drop-shadow(0 0 7px #5ad94b63);
 }
-#play-effect:hover, #play-effect:focus-visible {
-  background: #3d99343d;
+#play-effect:hover,
+#play-effect:focus-visible {
+  background: #24472c;
 }
 #play-effect[aria-busy='true'] {
   opacity: 0.65;

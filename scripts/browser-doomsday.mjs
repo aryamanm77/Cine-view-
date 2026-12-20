@@ -39,6 +39,37 @@ try {
   await launch.waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('cineview.doomsday.seen')), '1');
   assert.equal(await dialog.count(), 0);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [768, 1024],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const scroll of [0, 1000]) {
+      await page.evaluate((scroll) => window.scrollTo(0, scroll), scroll);
+      assert.ok(
+        await launch.evaluate((button) => {
+          const bounds = button.getBoundingClientRect();
+          const nav = document.querySelector('.site-nav');
+          const base =
+            getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight;
+          const center = bounds.left + bounds.width / 2;
+          const hit = document.elementFromPoint(center, bounds.top + bounds.height / 2);
+          return (
+            Math.abs(center - innerWidth / 2) < 1 &&
+            Math.abs(base - bounds.bottom - 12) < 1 &&
+            bounds.height >= 44 &&
+            button.contains(hit)
+          );
+        }),
+        'Doom button must float at the bottom center at ' + width + 'x' + height,
+      );
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   await launch.tap();
   await get('[data-skip]').tap();
   await replay.tap();
@@ -88,6 +119,8 @@ try {
     assert.equal(await dialog.count(), 0);
   }
   await visit('');
+  await get('[data-direction="1"]').click();
+  assert.notEqual(await get('.hero').getAttribute('data-film'), 'avengers-doomsday-english');
   await launch.click();
   await replay.waitFor();
   await get('[data-shows]').click();

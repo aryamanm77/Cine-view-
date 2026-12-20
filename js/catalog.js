@@ -58,6 +58,8 @@ main.innerHTML = `
   </section>`
       : ''
   }
+  ${home ? `<button type="button" id="play-effect" aria-haspopup="dialog" aria-label="Play Doomsday animation" title="Play Doomsday animation"><img src="${doomBadge}" width="42" height="42" alt="" /></button>
+    <span class="sr-only" id="doom-launch-status" role="status"></span>` : ''}
   <section class="shell lineup" id="lineup">
     ${home ? '' : '<h1 class="display">Movies</h1>'}
     <div class="section-heading">
@@ -122,9 +124,7 @@ function renderSlide() {
     <p class="hero-story">${film.logline}</p>
     <div class="hero-actions"><a class="button button-primary" href="./movie-details.html?film=${film.id}#showtimes">${icon('ticket')} Book tickets</a>
     <a class="button button-ghost" href="./movie-details.html?film=${film.id}${clip ? '#trailer' : ''}">${icon(clip ? 'play' : 'arrow-up-right')} ${clip ? 'Watch trailer' : 'Film details'}</a></div>
-    <a class="hero-preview" href="./booking.html?film=${film.id}">${icon('armchair')} Preview seats in 3D ${icon('arrow-right')}</a>
-    ${film.id === 'avengers-doomsday-english' ? `<button type="button" id="play-effect" aria-haspopup="dialog" aria-label="Play Doomsday animation" title="Play Doomsday animation"><img src="${doomBadge}" width="42" height="42" alt="" /></button>` : ''}
-    <span class="sr-only" id="doom-launch-status" role="status"></span>`;
+    <a class="hero-preview" href="./booking.html?film=${film.id}">${icon('armchair')} Preview seats in 3D ${icon('arrow-right')}</a>`;
   const copy = document.querySelector('#hero-copy');
   if (film.titleArt) {
     // Keep the text heading available during loading and on CDN failure.
@@ -342,7 +342,7 @@ function canAutoPlayDoomsday() {
 async function launchDoomsday(button, automatic = false) {
   if (button.hasAttribute('aria-busy') || document.querySelector('.doom-effect[open]')) return;
   button.setAttribute('aria-busy', 'true');
-  const showtimes = document.querySelector('.hero-actions a').href;
+  const showtimes = './movie-details.html?film=avengers-doomsday-english#showtimes';
   const status = document.querySelector('#doom-launch-status');
   status.textContent = '';
   try {
@@ -370,10 +370,6 @@ if (home) {
   });
   let start;
   const hero = document.querySelector('.hero');
-  hero.addEventListener('click', (event) => {
-    const button = event.target.closest('#play-effect');
-    if (button) launchDoomsday(button);
-  });
   hero.addEventListener('keydown', (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !event.target.closest('.hero-controls')) return;
     event.preventDefault();
@@ -403,8 +399,9 @@ if (home) {
     { passive: true },
   );
   renderSlide();
-  const launchButton = hero.querySelector('#play-effect');
-  if (launchButton && canAutoPlayDoomsday()) launchDoomsday(launchButton, true);
+  const launchButton = main.querySelector('#play-effect');
+  launchButton.addEventListener('click', () => launchDoomsday(launchButton));
+  if (canAutoPlayDoomsday()) launchDoomsday(launchButton, true);
 }
 document.querySelector('.series-filters').addEventListener('click', (event) => {
   const button = event.target.closest('[data-series]');
