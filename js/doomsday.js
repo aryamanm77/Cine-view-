@@ -3,8 +3,8 @@ import wordmark from '../assets/effects/doomsday-wordmark.svg?url';
 import { icon, icons } from './ui.js';
 import { createCollision, impactTime } from './doom-collision.js';
 
-const duration = 4370;
-const titleTime = impactTime + 1110;
+const duration = impactTime + 1740;
+const titleTime = impactTime + 980;
 
 export function playEffect() {
   const dialog = document.createElement('dialog');

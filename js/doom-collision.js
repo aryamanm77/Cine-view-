@@ -4,7 +4,11 @@ const ease = (v) => {
   return x * x * (3 - 2 * x);
 };
 const tau = 2 * Math.PI;
-export const impactTime = 2460;
+const spinStart = 1.55;
+const spinLength = 2.7;
+const spinCount = 3;
+const contactAt = 2.46;
+export const impactTime = Math.round((contactAt + spinLength) * 1000);
 const impact = impactTime / 1000;
 const quadrants = [0, 1, 3, 2];
 
@@ -103,58 +107,18 @@ function emblem(index) {
   return sprite;
 }
 
-// Cut each face into irregular pieces once so the debris carries the
-// original engraving instead of turning into generic particles at impact.
-function fracture(sprite, index) {
-  const count = 7;
-  const center = [95 + (index % 2 ? -15 : 15), 91 + (index > 1 ? -12 : 12)];
-  const edges = Array.from({ length: count }, (_, i) => {
-    const angle = (i * tau) / count + index * 0.5 + Math.random() * 0.28;
-    const bend = angle + (Math.random() - 0.5) * 0.38;
-    return {
-      angle,
-      joint: [center[0] + 33 * Math.cos(bend), center[1] + 33 * Math.sin(bend)],
-      tip: [center[0] + 142 * Math.cos(angle), center[1] + 142 * Math.sin(angle)],
-    };
-  });
-  const cracks = new Path2D();
-  const pieces = edges.map((edge, i) => {
-    const next = edges[(i + 1) % count];
-    cracks.moveTo(...center);
-    cracks.lineTo(...edge.joint);
-    cracks.lineTo(...edge.tip);
-
-    const bitmap = document.createElement('canvas');
-    bitmap.width = bitmap.height = 192;
-    const ctx = bitmap.getContext('2d');
-    const path = new Path2D();
-    path.moveTo(...center);
-    path.lineTo(...edge.joint);
-    path.lineTo(...edge.tip);
-    path.lineTo(...next.tip);
-    path.lineTo(...next.joint);
-    path.closePath();
-    ctx.clip(path);
-    ctx.drawImage(sprite, 0, 0);
-    ctx.strokeStyle = '#d7e2b583';
-    ctx.lineWidth = 2;
-    ctx.stroke(path);
-    return { bitmap, angle: (edge.angle + (i === count - 1 ? next.angle + tau : next.angle)) / 2 };
-  });
-  return { sprite, cracks, pieces };
-}
-
-function pose(t, index, portraitSpread) {
+function pose(t, index, portraitSpread, orbit = 0) {
   const arrive = ease((t - 0.2) / 0.96);
   const grip = ease((t - 1.72) / 0.5);
-  const snap = ease((t - 2.19) / (impact - 2.19));
+  const snap = ease((t - 2.19) / (contactAt - 2.19));
   const side = index % 2 ? 1 : -1;
   const angle =
     (-3 * Math.PI) / 4 +
     (quadrants[index] * Math.PI) / 2 +
     0.25 * (1 - arrive) +
     0.052 * Math.sin(t * 1.7 + index) +
-    snap * 0.23;
+    snap * 0.23 +
+    orbit;
   const distance = 0.34 + 0.07 * (1 - arrive) - 0.098 * grip - 0.126 * snap;
   const yaw = side * (0.2 + 0.17 * Math.sin(t * 1.8 + index) + 0.52 * snap);
   const pitch = (index < 2 ? -1 : 1) * (0.13 + 0.37 * snap);
@@ -167,7 +131,7 @@ function pose(t, index, portraitSpread) {
   };
 }
 
-function drawDisc(ctx, world, pose, radius, opacity, cracking) {
+function drawDisc(ctx, sprite, pose, radius, opacity) {
   const { x, y, yaw, pitch, tilt } = pose;
   ctx.save();
   ctx.globalAlpha = opacity;
@@ -195,23 +159,7 @@ function drawDisc(ctx, world, pose, radius, opacity, cracking) {
     ctx.fill();
   }
   ctx.scale((radius * rx) / 80, (radius * ry) / 80);
-  ctx.drawImage(world.sprite, -96, -96);
-  if (cracking > 0) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(0, 0, 78, 0, tau);
-    ctx.clip();
-    ctx.translate(-96, -96);
-    ctx.globalAlpha = cracking;
-    ctx.strokeStyle = '#122119';
-    ctx.lineWidth = 2.8;
-    ctx.stroke(world.cracks);
-    ctx.translate(1, 1);
-    ctx.strokeStyle = '#deefcb';
-    ctx.lineWidth = 0.9;
-    ctx.stroke(world.cracks);
-    ctx.restore();
-  }
+  ctx.drawImage(sprite, -96, -96);
   ctx.restore();
 }
 
@@ -255,9 +203,9 @@ function dustSprite() {
 
 // Track the outer rims with the tips of the gauntlets. Both surfaces
 // use the same positions and impact clock, including on resize.
-function moveHands(hands, size, radius, positions, t, elapsed) {
+function moveHands(hands, size, radius, positions, t, contactTime, elapsed) {
   const rise = ease((t - 0.37) / 1.36);
-  const squeeze = ease((t - 2.19) / (impact - 2.19));
+  const squeeze = ease((contactTime - 2.19) / (contactAt - 2.19));
   const retreat = ease((elapsed - 0.17) / 1.1);
   const recoil = (1 - Math.exp(-elapsed * 25)) * Math.exp(-elapsed * 4.2);
 
@@ -283,7 +231,7 @@ export function createCollision(canvas, handStage) {
   if (!ctx) return null;
   const hands = [...handStage.children];
   let stageSize;
-  const worlds = Array.from({ length: 4 }, (_, index) => fracture(emblem(index), index));
+  const worlds = Array.from({ length: 4 }, (_, index) => emblem(index));
   const dust = dustSprite();
   const clouds = Array.from({ length: 20 }, (_, i) => ({
     angle: i * 2.399 + Math.random() * 0.4,
@@ -291,14 +239,14 @@ export function createCollision(canvas, handStage) {
     scale: 0.44 + Math.random() * 1.1,
     spin: Math.random() - 0.5,
   }));
-  const particles = Array.from({ length: 310 }, (_, i) => ({
+  const particles = Array.from({ length: 370 }, (_, i) => ({
     angle: Math.random() * tau,
     speed: 0.07 + Math.random() ** 1.7 * 0.87,
-    size: 0.001 + Math.random() ** 3 * 0.019,
+    size: 0.001 + Math.random() ** 3 * 0.008,
     drag: 0.7 + Math.random() * 1.9,
     depth: 0.6 + Math.random() * 0.9,
     turn: Math.random() - 0.5,
-    color: ['#a9e695', '#6eb66f', '#fff1b9', '#d4f8bd'][i % 4],
+    color: ['#8cc572', '#648f4c', '#afd78b', '#a3b877'][i % 4],
   }));
   function halo(x, y, r, color, alpha) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -308,32 +256,6 @@ export function createCollision(canvas, handStage) {
     ctx.fillStyle = gradient;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  function shockFront(elapsed, reach) {
-    const radius = Math.min(reach, 0.1 + elapsed * 1.95);
-    ctx.save();
-    ctx.rotate(-0.14);
-    ctx.scale(1, 0.61);
-    ctx.globalCompositeOperation = 'screen';
-    const gradient = ctx.createRadialGradient(0, 0, radius * 0.73, 0, 0, radius);
-    gradient.addColorStop(0, '#315c2800');
-    gradient.addColorStop(0.67, '#7ca65427');
-    gradient.addColorStop(0.91, '#d2edada6');
-    gradient.addColorStop(1, '#c7efa800');
-    ctx.globalAlpha = Math.exp(-elapsed * 7.5) * clamp(elapsed * 20) * 0.42;
-    ctx.fillStyle = gradient;
-    ctx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
-    ctx.restore();
-  }
-
-  function impactFlare(elapsed, width) {
-    const extent = width * (0.5 + elapsed * 3.6);
-    ctx.save();
-    ctx.scale(1, 0.035);
-    ctx.globalCompositeOperation = 'screen';
-    halo(0, 0, extent, '#baf59f', Math.exp(-elapsed * 14) * 0.45);
-    ctx.restore();
-  }
-
   return (ms) => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -356,23 +278,25 @@ export function createCollision(canvas, handStage) {
     ctx.clearRect(-cw / unit, -ch / unit, (2 * cw) / unit, (2 * ch) / unit);
     const portraitSpread = 1.1 + 1.15 * clamp((h / w - 1) / 0.9);
     const radius = 0.113;
-    const contactTime = Math.min(t, impact);
-    const positions = worlds.map((_, index) => pose(contactTime, index, portraitSpread));
+    const spinning = clamp((t - spinStart) / spinLength);
+    const orbit = tau * spinCount * ease(spinning);
+    // Pause the inward motion while the set completes its three revolutions.
+    const contactTime = Math.min(contactAt, t - spinLength * spinning);
+    const handTargets = worlds.map((_, index) => pose(contactTime, index, portraitSpread));
     const elapsed = Math.max(0, t - impact);
-    moveHands(hands, size, radius, positions, contactTime, elapsed);
+    moveHands(hands, size, radius, handTargets, Math.min(t, impact), contactTime, elapsed);
     if (t < impact) {
       const fade = ease((t - 0.16) / 0.52);
-      const cracking = ease((t - 2.3) / 0.14);
+      const pressure = ease((contactTime - 2.3) / 0.16);
       worlds.forEach((world, index) => {
-        const position = positions[index];
-        halo(position.x, position.y, radius * 1.82, '#8cc474', fade * (0.19 + 0.33 * cracking));
-        drawDisc(ctx, world, position, radius, fade, cracking);
+        const position = pose(contactTime, index, portraitSpread, orbit);
+        halo(position.x, position.y, radius * 1.82, '#8cc474', fade * (0.19 + 0.33 * pressure));
+        drawDisc(ctx, world, position, radius, fade);
       });
-      if (cracking > 0) halo(0, 0, 0.2, '#c6eabd', cracking * 0.42);
     } else {
       const spread = 1 - Math.exp(-elapsed * 2.9);
-      const surge = clamp(elapsed * 11) * Math.exp(-elapsed * 2.5);
-      halo(0, 0, 0.33 + spread * 1.02, '#9ac98b', Math.exp(-elapsed * 2) * 0.68);
+      const surge = (0.55 + clamp(elapsed * 12) * 0.87) * Math.exp(-elapsed * 2.6);
+      halo(0, 0, 0.33 + spread * 1.02, '#91c268', Math.exp(-elapsed * 2.6) * 0.43);
 
       // Fast-moving, backlit dust passes the camera, then thins around the title.
       for (const cloud of clouds) {
@@ -387,31 +311,6 @@ export function createCollision(canvas, handStage) {
         ctx.drawImage(dust, -size / 2, -size / 2, size, size);
         ctx.restore();
       }
-      for (const [index, world] of worlds.entries()) {
-        const start = positions[index];
-        world.pieces.forEach(({ bitmap, angle }, order) => {
-          const speed = 0.32 + order * 0.12;
-          const drift = speed * (1 - Math.exp(-elapsed * 2.4));
-          const turn = elapsed * (order % 2 ? 3.5 : -2.7);
-          ctx.save();
-          ctx.globalAlpha = clamp(1 - elapsed * 0.86);
-          ctx.translate(
-            start.x + Math.cos(angle) * drift,
-            start.y + Math.sin(angle) * drift + 0.37 * elapsed ** 2,
-          );
-          ctx.rotate(start.tilt + turn);
-          const spin = Math.max(0.12, Math.abs(Math.cos(start.yaw + turn * 1.4)));
-          ctx.scale((radius * spin) / 80, (radius * Math.cos(start.pitch)) / 80);
-          ctx.drawImage(bitmap, -96, -96);
-          ctx.restore();
-        });
-      }
-      // Keep the flash concentrated at the point of impact.
-      halo(0, 0, 0.13 + spread * 0.43, '#f3ffd6', Math.exp(-elapsed * 8) * 0.96);
-      if (elapsed < 0.62) {
-        shockFront(elapsed, Math.max(cw, ch) / unit);
-        impactFlare(elapsed, cw / unit);
-      }
       for (const p of particles) {
         const r = (1 - Math.exp(-elapsed * p.drag * 3)) * p.speed * p.depth + elapsed * p.speed * 0.15;
         const a = p.angle + elapsed * p.turn * 0.65;
@@ -420,20 +319,9 @@ export function createCollision(canvas, handStage) {
         const motion = Math.exp(-elapsed * p.drag * 2.8);
         ctx.globalAlpha = Math.exp(-elapsed * (1.18 + p.speed)) * clamp(elapsed * 28);
         ctx.fillStyle = p.color;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(a + elapsed * p.turn);
-        if (p.size > 0.011) {
-          ctx.beginPath();
-          ctx.moveTo(p.size * (1 + motion * 3), 0);
-          ctx.lineTo(0, p.size * 0.63);
-          ctx.lineTo(-p.size * 0.63, -p.size * 0.3);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          ctx.fillRect(0, 0, p.size * (1.1 + motion * 7), p.size * 0.6);
-        }
-        ctx.restore();
+        ctx.beginPath();
+        ctx.ellipse(x, y, p.size * (0.75 + motion * 1.8), p.size * 0.6, a, 0, tau);
+        ctx.fill();
       }
     }
     ctx.globalAlpha = 1;
