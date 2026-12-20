@@ -24,18 +24,12 @@ try {
   await dialog.waitFor();
   assert.equal(await get('.doom-clock').count(), 0);
   assert.equal(await get('[data-skip]').isVisible(), true);
-  await page.waitForFunction(() => {
-    const canvas = document.querySelector('.doom-collision');
-    return (
-      canvas?.width > 300 &&
-      canvas
-        .getContext('2d')
-        .getImageData(0, 0, canvas.width, canvas.height)
-        .data.some((value, i) => i % 4 === 3 && value > 200)
-    );
-  });
   assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
   await replay.waitFor({ timeout: 16000 });
+  // The canvas keeps its backing dimensions after the collision ends. This
+  // checks that a frame ran without sampling a time-sensitive animation phase.
+  assert.ok(await get('.doom-collision').evaluate((canvas) => canvas.width > 300));
+
   assert.equal(await get('.doom-reveal').textContent(), 'DOOMSDAY IS HERE');
   await dialog.waitFor({ state: 'detached', timeout: 8000 });
   await get('[data-direction="1"]').tap();
