@@ -37,7 +37,7 @@
   top: calc(48% - 0.14 * var(--stage));
   left: 50%;
   width: var(--stage);
-  height: calc(0.53 * var(--stage));
+  height: calc(0.66 * var(--stage));
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -56,7 +56,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('../assets/effects/hand.webp') center / contain no-repeat;
+  background: url('../assets/effects/doom-gauntlet.webp') center / contain no-repeat;
   mask-image: linear-gradient(#000 80%, transparent 99%);
 }
 .doom-hand:last-child::before {

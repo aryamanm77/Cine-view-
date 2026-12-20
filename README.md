@@ -122,6 +122,6 @@ The collection is editorial. Add records in `js/marvel-films.json` or tag existi
 
 ## Doomsday effect
 
-Opening or refreshing the homepage starts a short silent animation. Two mechanical hands crush four procedurally drawn worlds, scattering green light and debris before “DOOMSDAY IS HERE” appears. The intro returns to the homepage on its own. Close and Escape dismiss it immediately. Skip jumps to the reveal, Replay starts again and Showtimes opens the film’s booking page.
+Press the green Doom icon on the Avengers: Doomsday slide to play the silent animation. Two illustrated gauntlets crush four glowing universe emblems before “DOOMSDAY IS HERE” appears. The intro returns to the homepage on its own. Close and Escape dismiss it immediately. Skip jumps to the reveal, Replay starts again and Showtimes opens the film’s booking page.
 
 The intro skips browser history returns, deep links and filtered results. It loads separately from the catalogue and pauses in hidden tabs. Reduced motion shows the still reveal with an option to play the sequence. Run `node scripts/browser-doomsday.mjs` with Playwright and the preview server to test the effect.

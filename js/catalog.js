@@ -1,3 +1,4 @@
+import doomBadge from '../assets/effects/doom-badge.svg?url';
 import { series, titleMatcher } from './marvel.js';
 import { adoptReleases, listings, refreshReleases } from './releases.js';
 import { cityName, listingsFor } from './city.js';
@@ -121,7 +122,9 @@ function renderSlide() {
     <p class="hero-story">${film.logline}</p>
     <div class="hero-actions"><a class="button button-primary" href="./movie-details.html?film=${film.id}#showtimes">${icon('ticket')} Book tickets</a>
     <a class="button button-ghost" href="./movie-details.html?film=${film.id}${clip ? '#trailer' : ''}">${icon(clip ? 'play' : 'arrow-up-right')} ${clip ? 'Watch trailer' : 'Film details'}</a></div>
-    <a class="hero-preview" href="./booking.html?film=${film.id}">${icon('armchair')} Preview seats in 3D ${icon('arrow-right')}</a>`;
+    <a class="hero-preview" href="./booking.html?film=${film.id}">${icon('armchair')} Preview seats in 3D ${icon('arrow-right')}</a>
+    ${film.id === 'avengers-doomsday-english' ? `<button type="button" id="play-effect" aria-haspopup="dialog" aria-label="Play Doomsday animation" title="Play Doomsday animation"><img src="${doomBadge}" width="42" height="42" alt="" /></button>` : ''}
+    <span class="sr-only" id="doom-launch-status" role="status"></span>`;
   const copy = document.querySelector('#hero-copy');
   if (film.titleArt) {
     // Keep the text heading available during loading and on CDN failure.
@@ -300,25 +303,20 @@ function renderFilms() {
   icons(grid);
 }
 
-async function startHomeIntro() {
-  // Don't cover a restored catalogue, a deep link or an in-progress interaction.
-  const navigatingBack = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
-  if (navigatingBack || location.hash || status !== 'now' || filterIds.some((id) => params.get(id))) return;
-  const pending = new AbortController();
-  const cancel = () => pending.abort();
-  for (const type of ['pointerdown', 'keydown', 'scroll', 'pagehide']) {
-    window.addEventListener(type, cancel, { signal: pending.signal, passive: true });
-  }
+async function launchDoomsday(button) {
+  if (button.hasAttribute('aria-busy') || document.querySelector('.doom-effect[open]')) return;
+  button.setAttribute('aria-busy', 'true');
+  const showtimes = document.querySelector('.hero-actions a').href;
+  const status = document.querySelector('#doom-launch-status');
+  status.textContent = '';
   try {
     const { playEffect } = await import('./doomsday.js');
-    if (!pending.signal.aborted && featured[slide].id === 'avengers-doomsday-english') {
-      playEffect(document.querySelector('.hero-actions a').href);
-    }
+    if (button.isConnected) playEffect(showtimes);
   } catch (error) {
-    // The catalogue and booking controls must work even if the intro can't load.
-    console.warn('Doomsday intro unavailable', error);
+    status.textContent = 'Doomsday animation could not load. Try again.';
+    console.warn('Doomsday animation unavailable', error);
   } finally {
-    pending.abort();
+    button.removeAttribute('aria-busy');
   }
 }
 
@@ -334,6 +332,10 @@ if (home) {
   });
   let start;
   const hero = document.querySelector('.hero');
+  hero.addEventListener('click', (event) => {
+    const button = event.target.closest('#play-effect');
+    if (button) launchDoomsday(button);
+  });
   hero.addEventListener('keydown', (event) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !event.target.closest('.hero-controls')) return;
     event.preventDefault();
@@ -363,7 +365,6 @@ if (home) {
     { passive: true },
   );
   renderSlide();
-  startHomeIntro();
 }
 document.querySelector('.series-filters').addEventListener('click', (event) => {
   const button = event.target.closest('[data-series]');

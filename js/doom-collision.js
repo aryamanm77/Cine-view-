@@ -1,22 +1,3 @@
-// Bake the surface lighting and terrain once. The animation only draws sprites.
-const palette = [
-  [
-    [13, 22, 34],
-    [110, 228, 255],
-  ],
-  [
-    [34, 13, 22],
-    [255, 132, 76],
-  ],
-  [
-    [21, 13, 35],
-    [197, 145, 250],
-  ],
-  [
-    [10, 27, 17],
-    [156, 243, 125],
-  ],
-];
 const clamp = (v) => Math.min(1, Math.max(0, v));
 const ease = (v) => {
   const x = clamp(v);
@@ -24,56 +5,88 @@ const ease = (v) => {
 };
 const tau = 2 * Math.PI;
 const impact = 2.46;
+const quadrants = [0, 1, 3, 2];
 
-function planet([dark, light], index) {
-  const size = 160;
+// Draw the four marks as monochrome silhouettes so they stay readable in the glow.
+function emblem(index) {
   const sprite = document.createElement('canvas');
-  sprite.width = sprite.height = size;
+  sprite.width = sprite.height = 192;
   const ctx = sprite.getContext('2d');
-  const pixels = ctx.createImageData(size, size);
-  const field = new Float32Array(1024).map(() => Math.random());
-  const sample = (x, y) => {
-    const a = Math.floor(x),
-      b = Math.floor(y);
-    const u = ease(x - a),
-      v = ease(y - b);
-    const at = (i, j) => field[(i & 31) + (j & 31) * 32];
-    return (
-      (at(a, b) * (1 - u) + at(a + 1, b) * u) * (1 - v) + (at(a, b + 1) * (1 - u) + at(a + 1, b + 1) * u) * v
+  ctx.translate(96, 96);
+  ctx.scale(80, 80);
+  const surface = ctx.createRadialGradient(-0.22, -0.27, 0.01, 0, 0, 1);
+  surface.addColorStop(0, '#f6ffdb');
+  surface.addColorStop(0.68, '#d6ff9f');
+  surface.addColorStop(1, '#9fe85f');
+  ctx.fillStyle = surface;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.97, 0, tau);
+  ctx.fill();
+  ctx.fillStyle = ctx.strokeStyle = '#203f11';
+  ctx.lineWidth = 0.078;
+  ctx.beginPath();
+  ctx.arc(0, 0, 0.61, 0, tau);
+  ctx.stroke();
+  if (index === 0) {
+    // Avengers A with its rightward arrow cut into the crossbar.
+    ctx.fill(
+      new Path2D(
+        'M-.65 .67 L.06 -.78 H.26 L.42 .42 H.14 L.09 .16 H-.15 L-.41 .67 Z M-.02 -.03 H.06 L.03 -.32 Z M-.17 .01 H.23 V-.12 L.46 .12 .24 .35 V.23 H-.27 Z',
+      ),
+      'evenodd',
     );
-  };
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      const x = (px + 0.5 - size / 2) / 76;
-      const y = (py + 0.5 - size / 2) / 76;
-      const r = Math.hypot(x, y);
-      if (r >= 1) continue;
-      const z = Math.sqrt(1 - r * r);
-      const u = Math.atan2(x, z) * 3.4 + 13;
-      const v = Math.asin(y) * 4 + 14;
-      const warp = sample(u, v) * 3.1;
-      const terrain =
-        sample(u + warp, v - warp) * 0.55 + sample(u * 3, v * 3) * 0.29 + sample(u * 9, v * 9) * 0.16;
-      const band = index === 1 ? Math.sin((v + warp * 0.3 - x * 2) * 5) * 0.13 : 0;
-      const lit = clamp(z * 0.77 - x * 0.37 - y * 0.47);
-      const texture = clamp((terrain + band - 0.29) * 1.7) ** 1.7;
-      const rim = Math.pow(r, 16) * (0.2 + lit * 0.65);
-      const glint = Math.pow(lit, 14) * 0.18;
-      const shade = texture * (lit * 0.88 + 0.12) + rim + glint;
-      const p = (px + py * size) * 4;
-      for (let c = 0; c < 3; c++) pixels.data[p + c] = dark[c] * (0.42 + lit) + light[c] * shade;
-      pixels.data[p + 3] = 255 * clamp((1 - r) * 76);
-    }
+  } else if (index === 1) {
+    ctx.lineWidth = 0.126;
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D('M.20 .62 V-.54 L-.45 .23 H.55'));
+  } else if (index === 2) {
+    ctx.lineWidth = 0.24;
+    ctx.stroke(new Path2D('M-.43 -.43 L.43 .43 M.43 -.43 L-.43 .43'));
+  } else {
+    ctx.lineWidth = 0.055;
+    ctx.lineJoin = 'round';
+    ctx.stroke(
+      new Path2D(
+        'M0 -.53 L.24 -.49 .39 -.57 .45 -.29 .53 -.08 .46 .27 .26 .48 0 .56 -.26 .48 -.46 .27 -.53 -.08 -.45 -.29 -.39 -.57 -.24 -.49 Z M-.32 -.31 L-.23 -.07 0 .07 .23 -.07 .32 -.31 M-.42 .02 L-.22 .11 -.12 .27 -.33 .20 Z M.42 .02 L.22 .11 .12 .27 .33 .20 Z M-.26 .46 L-.12 .30 0 .36 .12 .30 .26 .46',
+      ),
+    );
   }
-  ctx.putImageData(pixels, 0, 0);
+  for (const [x, y] of [
+    [-0.71, 0.21],
+    [0.71, -0.22],
+    [-0.4, -0.68],
+    [0.45, 0.67],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 0.025, 0, tau);
+    ctx.fill();
+  }
   return sprite;
+}
+
+function corona(ctx, x, y, r, t, offset) {
+  ctx.beginPath();
+  for (let i = 0; i < 34; i++) {
+    const angle = (i * tau) / 34 + t * 0.36 + offset;
+    const flicker = Math.sin(i * 4.19 + offset + t * 15);
+    const jagged = i % 2 ? 1.04 : 1.44 + 0.24 * flicker;
+    const radius = r * jagged;
+    ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+  }
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#8af038';
+  ctx.lineWidth = r * 0.057;
+  ctx.stroke();
+  ctx.fillStyle = '#69db2739';
+  ctx.fill();
 }
 
 export function createCollision(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const worlds = palette.map(planet);
-  const particles = Array.from({ length: 310 }, (_, i) => ({
+  const worlds = Array.from({ length: 4 }, (_, index) => emblem(index));
+  const particles = Array.from({ length: 480 }, (_, i) => ({
     angle: Math.random() * tau,
     speed: 0.07 + Math.random() ** 1.7 * 0.87,
     size: 0.001 + Math.random() ** 2 * 0.011,
@@ -110,21 +123,19 @@ export function createCollision(canvas) {
       for (let i = 0; i < 4; i++) {
         const angle =
           (-3 * Math.PI) / 4 +
-          (i * Math.PI) / 2 +
+          (quadrants[i] * Math.PI) / 2 +
           0.52 * (1 - arrive) +
           0.12 * Math.sin(t * 1.6) +
           crush * 0.28;
-        const distance = (0.27 + 0.21 * (1 - arrive)) * (1 - 0.9 * crush);
+        const distance = (0.305 + 0.13 * (1 - arrive)) * (1 - 0.92 * crush);
         const x = Math.cos(angle) * distance,
-          y = Math.sin(angle) * distance;
-        const r = (0.124 - i * 0.003) * (1 - 0.46 * crush ** 3);
-        halo(x, y, r * 1.85, `rgb(${palette[i][1].join(' ')})`, fade * (0.29 + 0.36 * crush));
+          y = Math.sin(angle) * distance * 1.19;
+        const r = 0.117 * (1 - 0.46 * crush ** 3);
+        halo(x, y, r * 2.12, '#acff63', fade * (0.75 + 0.25 * crush));
+        ctx.globalAlpha = fade * (0.84 + 0.16 * Math.sin(t * 16 + i));
+        corona(ctx, x, y, r, t, i);
         ctx.globalAlpha = fade;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(-0.15 * Math.cos(t * 0.9 + i));
-        ctx.drawImage(worlds[i], -r, -r, 2 * r, 2 * r);
-        ctx.restore();
+        ctx.drawImage(worlds[i], x - r * 1.2, y - r * 1.2, 2.4 * r, 2.4 * r);
       }
       if (crush > 0.4) halo(0, 0, 0.35, '#c9ff89', 0.66 * crush ** 3);
     } else {
@@ -132,6 +143,19 @@ export function createCollision(canvas) {
       const spread = 1 - Math.exp(-elapsed * 2.7);
       halo(0, 0, 0.23 + spread * 0.9, '#90ed57', Math.exp(-elapsed * 2.6) * 0.83);
       halo(0, 0, 0.1 + spread * 0.55, '#f2ffd4', Math.exp(-elapsed * 8) * 0.89);
+      for (let i = 0; i < 15; i++) {
+        const angle = i * 2.4;
+        const radius = spread * (0.14 + (i % 6) * 0.07);
+        const x = radius * Math.cos(angle);
+        const y = radius * Math.sin(angle) * 1.55;
+        halo(
+          x,
+          y,
+          0.13 + spread * (0.2 + (i % 3) * 0.09),
+          '#6ed21a',
+          clamp(elapsed * 13) * Math.exp(-elapsed * 2.2) * 0.45,
+        );
+      }
       ctx.globalAlpha = Math.exp(-elapsed * 5) * 0.85;
       ctx.beginPath();
       ctx.ellipse(0, 0, 0.08 + spread * 0.65, 0.06 + spread * 0.48, 0.13, 0, tau);

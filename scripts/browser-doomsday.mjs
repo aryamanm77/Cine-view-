@@ -17,12 +17,15 @@ const get = (s) => page.locator(s);
 const visit = (path) => page.goto(new URL(path, root).href, { waitUntil: 'domcontentloaded' });
 const dialog = get('.doom-effect');
 const close = get('[data-close]');
+const launch = get('#play-effect');
 const replay = get('[data-replay]');
 try {
   await visit('');
+  await launch.waitFor();
+  await page.waitForLoadState('load');
+  assert.equal(await dialog.count(), 0);
+  await launch.tap();
   await dialog.waitFor();
-  assert.equal(await get('#play-effect').count(), 0);
-  assert.ok(await get('[data-skip]').isVisible());
   assert.equal(await get('.doom-clock').count(), 0);
   assert.equal(await get('[data-skip]').isVisible(), true);
   await page.waitForFunction(() => {
@@ -43,6 +46,9 @@ try {
   await get('[data-direction="-1"]').tap();
   assert.equal(await dialog.count(), 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await launch.waitFor();
+  assert.equal(await dialog.count(), 0);
+  await launch.tap();
   await get('[data-skip]').tap();
   await replay.tap();
   await page.setViewportSize({ width: 844, height: 390 });
@@ -52,6 +58,8 @@ try {
   await dialog.waitFor({ state: 'detached' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit('index.html');
+  await launch.focus();
+  await page.keyboard.press('Enter');
   await replay.waitFor();
   await replay.focus();
   assert.equal(await replay.innerText(), 'Play animation');
@@ -89,6 +97,7 @@ try {
     assert.equal(await dialog.count(), 0);
   }
   await visit('');
+  await launch.click();
   await replay.waitFor();
   await get('[data-shows]').click();
   await get('.showtime').first().waitFor();
@@ -98,7 +107,7 @@ try {
   assert.equal(await dialog.count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Passed Doomsday autoplay, automatic dismissal, replay, skip, history return, keyboard, reduced motion, rotation, layout and showtimes.',
+    'Passed Doomsday tap-only launch, automatic dismissal, replay, skip, history return, keyboard, reduced motion, rotation, layout and showtimes.',
   );
 } finally {
   await browser.close();

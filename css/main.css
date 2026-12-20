@@ -2606,3 +2606,26 @@ body:has(dialog[open]) {
     background: linear-gradient(0deg, var(--bg) 43%, transparent 60%);
   }
 }
+
+#play-effect {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  margin-inline-start: 12px;
+  padding: 3px;
+  vertical-align: middle;
+  border-radius: 12px;
+}
+#play-effect img {
+  display: block;
+  width: 42px;
+  height: 42px;
+  filter: drop-shadow(0 0 7px #5ad94b63);
+}
+#play-effect:hover, #play-effect:focus-visible {
+  background: #3d99343d;
+}
+#play-effect[aria-busy='true'] {
+  opacity: 0.65;
+}
