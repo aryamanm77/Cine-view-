@@ -11,7 +11,8 @@ const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMo
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 try {
-  await page.goto(root);
+  await page.goto(root, { waitUntil: 'domcontentloaded' });
+  await page.locator('.doom-effect [data-close]').tap();
   const selected = page.locator('.hero-dot[aria-pressed=true]');
   await selected.focus();
   await page.keyboard.press('ArrowRight');

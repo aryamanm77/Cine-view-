@@ -14,22 +14,23 @@ const page = await browser.newPage({
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const get = (s) => page.locator(s);
-const open = get('#play-effect');
+const visit = (path) => page.goto(new URL(path, root).href, { waitUntil: 'domcontentloaded' });
 const dialog = get('.doom-effect');
 const close = get('[data-close]');
 const replay = get('[data-replay]');
 try {
-  await page.goto(root, { waitUntil: 'domcontentloaded' });
-  await open.waitFor();
-  assert.equal(await dialog.count(), 0);
-  await get('[data-direction="1"]').tap();
-  assert.equal(await open.isVisible(), false);
-  await get('[data-direction="-1"]').tap();
-  await open.tap();
+  await visit('');
   await dialog.waitFor();
+  assert.equal(await get('#play-effect').count(), 0);
   assert.ok(await get('[data-skip]').isVisible());
   await replay.waitFor({ timeout: 16000 });
   assert.equal(await get('.doom-reveal').textContent(), 'DOOMSDAY IS HERE');
+  await dialog.waitFor({ state: 'detached', timeout: 8000 });
+  await get('[data-direction="1"]').tap();
+  await get('[data-direction="-1"]').tap();
+  assert.equal(await dialog.count(), 0);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await get('[data-skip]').tap();
   await replay.tap();
   await page.setViewportSize({ width: 844, height: 390 });
   await get('[data-skip]').tap();
@@ -37,9 +38,9 @@ try {
   await close.tap();
   await dialog.waitFor({ state: 'detached' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await open.focus();
-  await page.keyboard.press('Enter');
+  await visit('index.html');
   await replay.waitFor();
+  await replay.focus();
   assert.equal(await replay.innerText(), 'Play animation');
   for (const [width, height] of [
     [320, 568],
@@ -69,14 +70,21 @@ try {
   }
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
-  assert.equal(await open.evaluate((el) => el === document.activeElement), true);
-  await open.click();
+  for (const path of ['movies.html', 'index.html?query=iron', 'index.html#lineup']) {
+    await visit(path);
+    await get('.poster-card').first().waitFor();
+    assert.equal(await dialog.count(), 0);
+  }
+  await visit('');
   await get('[data-shows]').click();
   await get('.showtime').first().waitFor();
   assert.equal(new URL(page.url()).searchParams.get('film'), 'avengers-doomsday-english');
+  await page.goBack({ waitUntil: 'domcontentloaded' });
+  await get('.hero').waitFor();
+  assert.equal(await dialog.count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Passed Doomsday playback, replay, skip, focus return, keyboard, reduced motion, rotation, layout and showtimes.',
+    'Passed Doomsday autoplay, automatic dismissal, replay, skip, history return, keyboard, reduced motion, rotation, layout and showtimes.',
   );
 } finally {
   await browser.close();

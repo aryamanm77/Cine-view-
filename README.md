@@ -122,6 +122,6 @@ The collection is editorial. Add records in `js/marvel-films.json` or tag existi
 
 ## Doomsday effect
 
-On the home carousel, select Avengers: Doomsday and press **Play effect**. A short, silent canvas sequence counts down, brings four orbs together and reveals the title. Skip jumps to the end, Replay starts again, and Showtimes opens the film’s booking page. Close or press Escape to return to the carousel.
+Opening or refreshing the homepage starts a silent countdown automatically. Four orbs converge to reveal the title. The intro returns to the homepage on its own. Close and Escape dismiss it immediately. Skip jumps to the reveal, Replay starts again and Showtimes opens the film’s booking page.
 
-The animation and its stylesheet load on demand. It uses procedural canvas graphics, pauses when the tab is hidden and stops drawing after the reveal. Reduced motion opens the still reveal with an explicit playback option. Run `node scripts/browser-doomsday.mjs` with Playwright and the preview server to test the effect.
+The intro skips browser history returns, deep links and filtered results. It loads separately from the catalogue and pauses in hidden tabs. Reduced motion shows the still reveal with an option to play the sequence. Run `node scripts/browser-doomsday.mjs` with Playwright and the preview server to test the effect.

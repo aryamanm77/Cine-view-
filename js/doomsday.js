@@ -331,6 +331,7 @@ export function playEffect(showtimes) {
     // The title and showtime link remain usable if graphics allocation fails.
     canvas.hidden = true;
   }
+  let dismissTimer;
   let frame,
     previous,
     elapsed = 0;
@@ -341,6 +342,17 @@ export function playEffect(showtimes) {
     reveal.style.opacity = progress;
     reveal.style.transform = 'translate(-50%,-50%) scale(' + (1.24 - 0.24 * progress) + ')';
   }
+  // Return to the poster automatically, but keep the actions available
+  // while someone is using them with a pointer or keyboard.
+  function cancelDismiss() {
+    clearTimeout(dismissTimer);
+  }
+  function scheduleDismiss() {
+    cancelDismiss();
+    if (elapsed === end && !document.hidden && !actions.matches(':focus-within, :hover')) {
+      dismissTimer = setTimeout(() => dialog.close(), 2600);
+    }
+  }
   function finish() {
     cancelAnimationFrame(frame);
     elapsed = end;
@@ -349,6 +361,7 @@ export function playEffect(showtimes) {
     skip.hidden = true;
     actions.hidden = false;
     status.textContent = 'Doomsday is here';
+    scheduleDismiss();
   }
   function tick(now) {
     if (!dialog.open || document.hidden) return;
@@ -359,6 +372,7 @@ export function playEffect(showtimes) {
     frame = requestAnimationFrame(tick);
   }
   function play() {
+    cancelDismiss();
     cancelAnimationFrame(frame);
     previous = null;
     elapsed = 0;
@@ -371,11 +385,17 @@ export function playEffect(showtimes) {
   }
   const events = new AbortController();
   const options = { signal: events.signal };
+  actions.addEventListener('focusin', cancelDismiss);
+  actions.addEventListener('focusout', scheduleDismiss);
+  actions.addEventListener('pointerenter', cancelDismiss);
+  actions.addEventListener('pointerleave', scheduleDismiss);
+  window.addEventListener('pagehide', () => dialog.close(), options);
   document.addEventListener(
     'visibilitychange',
     () => {
       cancelAnimationFrame(frame);
       previous = null;
+      scheduleDismiss();
       if (!document.hidden && elapsed < end) frame = requestAnimationFrame(tick);
     },
     options,
@@ -400,6 +420,7 @@ export function playEffect(showtimes) {
   dialog.addEventListener(
     'close',
     () => {
+      cancelDismiss();
       events.abort();
       cancelAnimationFrame(frame);
       resize.disconnect();

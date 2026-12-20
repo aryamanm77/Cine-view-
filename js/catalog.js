@@ -44,9 +44,6 @@ main.innerHTML = `
     <div class="hero-veil"></div>
     <div class="shell hero-inner">
       <div id="hero-copy" class="hero-copy" aria-live="polite"></div>
-      <button type="button" id="play-effect" hidden aria-label="Play Doomsday effect" aria-haspopup="dialog">
-        <span>${icon('play')}</span>Play effect
-      </button>
       <div class="hero-controls">
         <div class="hero-dots" aria-label="Featured slides">${featured
           .map(
@@ -114,7 +111,6 @@ function renderSlide() {
   document.querySelectorAll('.hero-image').forEach((img, i) => (img.hidden = i !== slide));
   document.querySelectorAll('.hero-dot').forEach((dot, i) => dot.setAttribute('aria-pressed', i === slide));
   document.querySelector('.hero').dataset.film = film.id;
-  document.querySelector('#play-effect').hidden = film.id !== 'avengers-doomsday-english';
   document.querySelector('.slide-count').innerHTML = `<b>0${slide + 1}</b> / 0${featured.length}`;
   document.querySelector('#hero-copy').innerHTML = `
     <p class="hero-label"><span></span> Featured film</p>
@@ -304,20 +300,29 @@ function renderFilms() {
   icons(grid);
 }
 
-if (home) {
-  const trigger = document.querySelector('#play-effect');
-  trigger.addEventListener('click', async () => {
-    if (trigger.hasAttribute('aria-busy')) return;
-    trigger.setAttribute('aria-busy', 'true');
-    try {
-      const { playEffect } = await import('./doomsday.js');
-      if (!trigger.hidden) playEffect(document.querySelector('.hero-actions a').href);
-    } catch {
-      trigger.lastChild.textContent = 'Retry effect';
-    } finally {
-      trigger.removeAttribute('aria-busy');
+async function startHomeIntro() {
+  // Don't cover a restored catalogue, a deep link or an in-progress interaction.
+  const navigatingBack = performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+  if (navigatingBack || location.hash || status !== 'now' || filterIds.some((id) => params.get(id))) return;
+  const pending = new AbortController();
+  const cancel = () => pending.abort();
+  for (const type of ['pointerdown', 'keydown', 'scroll', 'pagehide']) {
+    window.addEventListener(type, cancel, { signal: pending.signal, passive: true });
+  }
+  try {
+    const { playEffect } = await import('./doomsday.js');
+    if (!pending.signal.aborted && featured[slide].id === 'avengers-doomsday-english') {
+      playEffect(document.querySelector('.hero-actions a').href);
     }
-  });
+  } catch (error) {
+    // The catalogue and booking controls must work even if the intro can't load.
+    console.warn('Doomsday intro unavailable', error);
+  } finally {
+    pending.abort();
+  }
+}
+
+if (home) {
   document.querySelector('.hero-controls').addEventListener('click', (event) => {
     const btn = event.target.closest('button');
     if (!btn) return;
@@ -358,6 +363,7 @@ if (home) {
     { passive: true },
   );
   renderSlide();
+  startHomeIntro();
 }
 document.querySelector('.series-filters').addEventListener('click', (event) => {
   const button = event.target.closest('[data-series]');
