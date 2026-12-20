@@ -129,45 +129,31 @@
   position: absolute;
   top: 48%;
   left: 50%;
+  width: min(90vw, 118vh, 1100px);
   transform: translate(-50%, -50%);
   margin: 0;
   pointer-events: none;
-  font:
-    700 min(13.5vw, 26vh, 184px) / 1.04 Cinzel,
-    Georgia,
-    serif;
   text-align: center;
-  letter-spacing: -0.055em;
-  color: #e0e9d6;
-  filter: drop-shadow(0 1px 0 #b6d49f55) drop-shadow(0 3px 1px #080c08) drop-shadow(0 8px 9px #040804c7);
 }
-.doom-reveal span,
+.doom-wordmark {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 754 / 112;
+  filter: drop-shadow(0 8px 9px #010603e0) drop-shadow(0 0 16px #69947c5c);
+}
 .doom-reveal small {
   display: block;
-  color: #d1e2cd;
-  background:
-    repeating-linear-gradient(176deg, #182b1f30 0 0.6px, transparent 0.9px 2.2px),
-    linear-gradient(
-      174deg,
-      #556c5b 9%,
-      #c9debf 22%,
-      #f2f8dc 36%,
-      #94ad90 49%,
-      #344c3d 51%,
-      #759078 64%,
-      #dae6c7 79%,
-      #52745c 91%
-    );
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 0.008em #cadbb25e;
-}
-.doom-reveal small {
-  margin-top: 0.54em;
-  padding-left: 0.52em;
-  font-size: 0.29em;
-  letter-spacing: 0.52em;
+  margin-top: 0.35em;
+  padding-left: 0.65em;
+  color: #dce9d6;
+  font-size: clamp(12px, min(2.35vw, 3.5vh), 31px);
+  font-weight: 750;
+  font-style: italic;
+  letter-spacing: 0.65em;
+  text-shadow:
+    0 2px 2px #060a07,
+    0 0 12px #8adb9070;
 }
 @media (prefers-reduced-motion: no-preference) {
   .doom-reveal:not([hidden]) {
@@ -184,14 +170,8 @@
     transform: translate(-50%, -50%) scale(1);
   }
 }
-@media (max-height: 500px) {
-  .doom-reveal {
-    font-size: min(13.5vw, 22vh);
-  }
-}
 @media (forced-colors: active) {
-  .doom-reveal :is(span, small) {
-    -webkit-text-fill-color: currentColor;
-    -webkit-text-stroke: 0;
+  .doom-wordmark {
+    filter: none;
   }
 }

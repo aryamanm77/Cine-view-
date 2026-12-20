@@ -1,4 +1,5 @@
 import '../css/doomsday.css';
+import wordmark from '../assets/effects/doomsday-wordmark.svg?url';
 import { icon, icons } from './ui.js';
 import { createCollision, impactTime } from './doom-collision.js';
 
@@ -56,7 +57,7 @@ export function playEffect() {
       <button type="button" data-skip>Skip</button>
       <button type="button" class="icon-button" data-close autofocus aria-label="Close effect">${icon('x')}</button>
     </div>
-    <h2 hidden class="doom-reveal"><span>DOOMSDAY</span> <small>IS HERE</small></h2>
+    <h2 hidden class="doom-reveal"><span class="sr-only">DOOMSDAY</span><img class="doom-wordmark" src="${wordmark}" alt="" /> <small>IS HERE</small></h2>
     <p class="sr-only" role="status"></p>`;
   const canvas = dialog.querySelector('canvas');
   const reveal = dialog.querySelector('h2');

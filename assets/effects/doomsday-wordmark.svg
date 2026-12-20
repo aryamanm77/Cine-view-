@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 754 112">
+  <defs>
+    <path id="word" fill-rule="evenodd" d="
+      M0 7H61L75 21V75L61 89H0ZM20 25V71H49L55 65V31L49 25Z
+      M92 7H143L157 21V75L143 89H92L78 75V21ZM102 25L98 29V67L102 71H133L137 67V29L133 25Z
+      M177 7H228L242 21V75L228 89H177L163 75V21ZM187 25L183 29V67L187 71H218L222 67V29L218 25Z
+      M249 7H274L299 43L324 7H349V89H329V34L301 70H296L269 34V89H249Z
+      M369 7H431L438 14V33H418V28L414 24H380L376 28V36L380 40H424L438 53V76L425 89H361L354 82V62H374V67L378 71H414L418 67V59L414 55H367L356 44V20Z
+      M446 7H508L522 21V75L508 89H446ZM466 25V71H497L502 66V30L497 25Z
+      M558 7H584L620 89H598L592 74H550L544 89H522ZM571 26L558 56H584Z
+      M610 7H634L656 40L681 7H706L666 60V89H646V60Z"/>
+    <linearGradient id="steel" x2="0" y2="100%">
+      <stop stop-color="#c7d5bc"/>
+      <stop offset=".24" stop-color="#637c69"/>
+      <stop offset=".49" stop-color="#315b4b"/>
+      <stop offset=".51" stop-color="#234638"/>
+      <stop offset=".76" stop-color="#52966a"/>
+      <stop offset="1" stop-color="#1d4b36"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2=".49" y2="1">
+      <stop stop-color="#f1f9e2"/>
+      <stop offset=".42" stop-color="#a9bcb0"/>
+      <stop offset=".62" stop-color="#344f42"/>
+      <stop offset=".9" stop-color="#bbddb2"/>
+      <stop offset="1" stop-color="#54705e"/>
+    </linearGradient>
+    <filter id="grain" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".15 .39" numOctaves="3" seed="6"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+  <g transform="translate(27 4) skewX(-13)" stroke-linejoin="round">
+    <use href="#word" transform="translate(4 7)" fill="#10291e" stroke="#050c08" stroke-width="5"/>
+    <use href="#word" transform="translate(2 4)" fill="#19362a" stroke="#abc4a7" stroke-width="2"/>
+    <use href="#word" fill="url(#steel)"/>
+    <use href="#word" fill="#fff" filter="url(#grain)" style="mix-blend-mode:soft-light"/>
+    <use href="#word" fill="none" stroke="url(#edge)" stroke-width="1.65"/>
+  </g>
+</svg>

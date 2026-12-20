@@ -170,7 +170,7 @@ export function createCollision(canvas) {
     drag: 0.7 + Math.random() * 1.9,
     depth: 0.6 + Math.random() * 0.9,
     turn: Math.random() - 0.5,
-    color: ['#b0ff9b', '#49d074', '#e8ffd1', '#8eedd5'][i % 4],
+    color: ['#a9e695', '#6eb66f', '#fff1b9', '#d4f8bd'][i % 4],
   }));
   function halo(x, y, r, color, alpha) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -180,6 +180,32 @@ export function createCollision(canvas) {
     ctx.fillStyle = gradient;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
+  function shockFront(elapsed, reach) {
+    const radius = Math.min(reach, 0.1 + elapsed * 1.95);
+    ctx.save();
+    ctx.rotate(-0.14);
+    ctx.scale(1, 0.61);
+    ctx.globalCompositeOperation = 'screen';
+    const gradient = ctx.createRadialGradient(0, 0, radius * 0.73, 0, 0, radius);
+    gradient.addColorStop(0, '#315c2800');
+    gradient.addColorStop(0.67, '#7ca65427');
+    gradient.addColorStop(0.91, '#d2edada6');
+    gradient.addColorStop(1, '#c7efa800');
+    ctx.globalAlpha = Math.exp(-elapsed * 4.6) * clamp(elapsed * 29);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+    ctx.restore();
+  }
+
+  function impactFlare(elapsed, width) {
+    const extent = width * (0.5 + elapsed * 3.6);
+    ctx.save();
+    ctx.scale(1, 0.035);
+    ctx.globalCompositeOperation = 'screen';
+    halo(0, 0, extent, '#baf59f', Math.exp(-elapsed * 12) * 0.92);
+    ctx.restore();
+  }
+
   return (ms) => {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
@@ -223,7 +249,25 @@ export function createCollision(canvas) {
         const squeeze = 1 - 0.56 * hit;
         ctx.drawImage(worlds[i], x - r * 1.2 * squeeze, y - r * 1.2, 2.4 * r * squeeze, 2.4 * r);
       }
-      if (crush > 0.4) halo(0, 0, 0.35, '#c9ff89', 0.66 * crush ** 3);
+      if (crush > 0.4) {
+        halo(0, 0, 0.33, '#c9ff89', 0.5 * crush ** 3);
+        // Short discharge between the four rims while the gauntlets close.
+        ctx.globalAlpha = hit * 0.64;
+        ctx.strokeStyle = '#edffca';
+        ctx.lineWidth = 0.003;
+        for (let i = 0; i < 4; i++) {
+          ctx.save();
+          ctx.rotate((i * tau) / 4 + t * 0.9);
+          const edge = 0.14 * (1 - hit) + 0.035;
+          ctx.beginPath();
+          ctx.moveTo(-edge, 0.03);
+          ctx.lineTo(-edge * 0.42, -0.017 * Math.sin(i + t * 34));
+          ctx.lineTo(-edge * 0.24, 0.012);
+          ctx.lineTo(0, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
     } else {
       const elapsed = t - impact;
       const spread = 1 - Math.exp(-elapsed * 2.9);
@@ -244,7 +288,11 @@ export function createCollision(canvas) {
         ctx.restore();
       }
       // Keep the flash concentrated at the point of impact.
-      halo(0, 0, 0.16 + spread * 0.48, '#f2ffd0', Math.exp(-elapsed * 9.5) * 0.96);
+      halo(0, 0, 0.13 + spread * 0.43, '#f3ffd6', Math.exp(-elapsed * 8) * 0.96);
+      if (elapsed < 0.88) {
+        shockFront(elapsed, Math.max(cw, ch) / unit);
+        impactFlare(elapsed, cw / unit);
+      }
       for (const p of particles) {
         const r = (1 - Math.exp(-elapsed * p.drag * 3)) * p.speed * p.depth + elapsed * p.speed * 0.15;
         const a = p.angle + elapsed * p.turn * 0.65;
