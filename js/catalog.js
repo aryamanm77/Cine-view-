@@ -44,6 +44,9 @@ main.innerHTML = `
     <div class="hero-veil"></div>
     <div class="shell hero-inner">
       <div id="hero-copy" class="hero-copy" aria-live="polite"></div>
+      <button type="button" id="play-effect" hidden aria-label="Play Doomsday effect" aria-haspopup="dialog">
+        <span>${icon('play')}</span>Play effect
+      </button>
       <div class="hero-controls">
         <div class="hero-dots" aria-label="Featured slides">${featured
           .map(
@@ -111,6 +114,7 @@ function renderSlide() {
   document.querySelectorAll('.hero-image').forEach((img, i) => (img.hidden = i !== slide));
   document.querySelectorAll('.hero-dot').forEach((dot, i) => dot.setAttribute('aria-pressed', i === slide));
   document.querySelector('.hero').dataset.film = film.id;
+  document.querySelector('#play-effect').hidden = film.id !== 'avengers-doomsday-english';
   document.querySelector('.slide-count').innerHTML = `<b>0${slide + 1}</b> / 0${featured.length}`;
   document.querySelector('#hero-copy').innerHTML = `
     <p class="hero-label"><span></span> Featured film</p>
@@ -301,6 +305,19 @@ function renderFilms() {
 }
 
 if (home) {
+  const trigger = document.querySelector('#play-effect');
+  trigger.addEventListener('click', async () => {
+    if (trigger.hasAttribute('aria-busy')) return;
+    trigger.setAttribute('aria-busy', 'true');
+    try {
+      const { playEffect } = await import('./doomsday.js');
+      if (!trigger.hidden) playEffect(document.querySelector('.hero-actions a').href);
+    } catch {
+      trigger.lastChild.textContent = 'Retry effect';
+    } finally {
+      trigger.removeAttribute('aria-busy');
+    }
+  });
   document.querySelector('.hero-controls').addEventListener('click', (event) => {
     const btn = event.target.closest('button');
     if (!btn) return;

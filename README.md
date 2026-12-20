@@ -119,3 +119,9 @@ Set `CHROMIUM_BIN` to use an existing Chromium executable. Set `SOFTWARE_WEBGL=1
 Open the banner above the Top 30 or visit `movies.html?status=marvel`. The collection covers all 39 released MCU features as of 19 December 2026, 13 earlier X-Men films and three earlier theatrical Fantastic Four releases. Avengers: Secret Wars is listed as upcoming. The series filters overlap. For example, Deadpool & Wolverine belongs to both the MCU and X-Men. Earlier Fox releases are separate from the MCU. The collection excludes television, shorts and unreleased productions without a confirmed theatrical date.
 
 The collection is editorial. Add records in `js/marvel-films.json` or tag existing records in `js/marvel.js` to preserve their booking IDs. Run `node scripts/browser-marvel.mjs` with Playwright and the preview server running to verify the collection.
+
+## Doomsday effect
+
+On the home carousel, select Avengers: Doomsday and press **Play effect**. A short, silent canvas sequence counts down, brings four orbs together and reveals the title. Skip jumps to the end, Replay starts again, and Showtimes opens the film’s booking page. Close or press Escape to return to the carousel.
+
+The animation and its stylesheet load on demand. It uses procedural canvas graphics, pauses when the tab is hidden and stops drawing after the reveal. Reduced motion opens the still reveal with an explicit playback option. Run `node scripts/browser-doomsday.mjs` with Playwright and the preview server to test the effect.
