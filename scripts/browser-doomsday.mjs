@@ -34,13 +34,27 @@ try {
   assert.equal(await get('.doom-clock').count(), 0);
   assert.equal(await get('[data-skip]').isVisible(), true);
   assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
-  await reveal.waitFor({ timeout: 16000 });
-  // The canvas keeps its backing dimensions after the collision ends. This
-  // checks that a frame ran without sampling a time-sensitive animation phase.
-  assert.ok(await get('.doom-collision').evaluate((canvas) => canvas.width > 300));
-
-  assert.equal(await reveal.textContent(), 'DOOMSDAY IS HERE');
-  assert.equal(await dialog.locator('[data-replay], [data-shows]').count(), 0);
+  // Read the complete reveal state in one browser callback so the automatic
+  // dismissal cannot remove the title between separate assertions.
+  const firstReveal = await page.waitForFunction(
+    () => {
+      const effect = document.querySelector('.doom-effect[open]');
+      const title = effect?.querySelector('.doom-reveal:not([hidden])');
+      if (!title) return null;
+      return {
+        title: title.textContent,
+        drawn: effect.querySelector('.doom-collision').width > 300,
+        extraActions: effect.querySelectorAll('[data-replay], [data-shows]').length,
+      };
+    },
+    null,
+    { timeout: 16000 },
+  );
+  assert.deepEqual(await firstReveal.jsonValue(), {
+    title: 'DOOMSDAY IS HERE',
+    drawn: true,
+    extraActions: 0,
+  });
   await dialog.waitFor({ state: 'detached', timeout: 8000 });
   await get('[data-direction="1"]').tap();
   await get('[data-direction="-1"]').tap();
