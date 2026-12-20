@@ -22,12 +22,12 @@ function emblem(index) {
   const face = new Path2D();
   face.arc(0, 0, 0.98, 0, tau);
   const surface = ctx.createLinearGradient(-0.86, -0.85, 0.77, 0.81);
-  surface.addColorStop(0, '#cadfb5');
-  surface.addColorStop(0.28, '#91a489');
-  surface.addColorStop(0.4, '#b5cba0');
-  surface.addColorStop(0.67, '#819579');
-  surface.addColorStop(0.82, '#b2c7a3');
-  surface.addColorStop(1, '#576952');
+  surface.addColorStop(0, '#f1ffcb');
+  surface.addColorStop(0.28, '#dfff97');
+  surface.addColorStop(0.4, '#e4ffa1');
+  surface.addColorStop(0.67, '#d5f58c');
+  surface.addColorStop(0.82, '#edffbe');
+  surface.addColorStop(1, '#badc76');
   ctx.fillStyle = surface;
   ctx.fill(face);
 
@@ -49,7 +49,7 @@ function emblem(index) {
   ctx.strokeStyle = rim;
   ctx.lineWidth = 0.115;
   ctx.stroke(bevel);
-  const ink = '#172b20';
+  const ink = '#2a4d09';
   ctx.fillStyle = ctx.strokeStyle = ink;
   ctx.lineWidth = [0.09, 0.073, 0.14, 0.108][index];
   ctx.beginPath();
@@ -67,7 +67,7 @@ function emblem(index) {
       ),
       'evenodd',
     );
-    ctx.strokeStyle = '#b7c5a8';
+    ctx.strokeStyle = '#dcfca2';
     ctx.lineWidth = 0.04;
     const arrow = new Path2D('M-.18 .024 H.153 V-.084 L.365 .114 .167 .285 V.192 H-.265 Z');
     ctx.fill(arrow);
@@ -85,7 +85,7 @@ function emblem(index) {
         'M0 -.54 Q.19 -.59 .36 -.46 L.48 -.54 L.52 -.32 .58 -.16 .51 .19 .38 .33 .31 .48 0 .59 -.31 .48 -.38 .33 -.51 .19 -.58 -.16 -.52 -.32 -.48 -.54 -.36 -.46 Q-.19 -.59 0 -.54 Z',
       ),
     );
-    ctx.strokeStyle = '#b7c5a8';
+    ctx.strokeStyle = '#dcfca2';
     ctx.lineWidth = 0.055;
     ctx.lineJoin = 'round';
     ctx.stroke(
@@ -105,6 +105,37 @@ function emblem(index) {
     ctx.fill();
   }
   return sprite;
+}
+
+// Cache the jagged electric edge separately so it can move around an
+// upright emblem without rotating the mark itself.
+function energySprite() {
+  const image = document.createElement('canvas');
+  image.width = image.height = 256;
+  const ctx = image.getContext('2d');
+  ctx.translate(128, 128);
+  const spikes = [104, 94, 115, 91, 110, 96, 119, 98, 108, 92, 116, 100];
+  const shape = new Path2D();
+  for (const [i, length] of spikes.entries()) {
+    const a = (i * tau) / spikes.length;
+    for (const [offset, r] of [
+      [0, 79],
+      [0.17, length],
+      [0.33, 91],
+      [0.43, 86],
+    ]) {
+      shape.lineTo(Math.cos(a + offset) * r, Math.sin(a + offset) * r);
+    }
+  }
+  shape.closePath();
+  ctx.fillStyle = '#65b31c94';
+  ctx.fill(shape);
+  ctx.strokeStyle = '#a4f745';
+  ctx.shadowColor = '#98fb35';
+  ctx.shadowBlur = 16;
+  ctx.lineWidth = 5;
+  ctx.stroke(shape);
+  return image;
 }
 
 function pose(t, index, portraitSpread, orbit = 0) {
@@ -191,9 +222,9 @@ function dustSprite() {
         sample(5 * u, 5 * v) * 0.58 + sample(13 * u + 12, 13 * v) * 0.27 + sample(27 * u, 27 * v + 4) * 0.15;
       const light = clamp(density * 1.3 - v * 0.18 + (Math.random() - 0.5) * 0.13);
       const index = (y * size + x) * 4;
-      pixels.data[index] = 39 + light * 109;
-      pixels.data[index + 1] = 55 + light * 126;
-      pixels.data[index + 2] = 42 + light * 76;
+      pixels.data[index] = 57 + light * 107;
+      pixels.data[index + 1] = 99 + light * 155;
+      pixels.data[index + 2] = 8 + light * 50;
       pixels.data[index + 3] = 255 * edge * clamp((density - 0.24) * 2.4);
     }
   }
@@ -203,15 +234,16 @@ function dustSprite() {
 
 // Raise the arms into frame and keep their wrists at the bottom edge.
 function moveHands(hands, size, t, contactTime, elapsed) {
-  const rise = ease((t - 0.37) / 1.36);
+  const rise = ease((t - 0.64) / 1.15);
+  const lift = ease((t - 1.87) / 0.72) * (1 - ease((t - 3.38) / 0.77));
   const squeeze = ease((contactTime - 2.19) / (contactAt - 2.19));
-  const retreat = ease((elapsed - 0.17) / 1.1);
+  const retreat = ease(elapsed / 0.37);
   const recoil = (1 - Math.exp(-elapsed * 25)) * Math.exp(-elapsed * 4.2);
 
   hands.forEach((hand, side) => {
     const sign = side ? 1 : -1;
     const x = sign * size * (0.064 - 0.031 * squeeze + 0.04 * (1 - rise) + 0.05 * recoil);
-    const y = size * (0.77 * (1 - rise) - 0.018 * squeeze + 0.05 * recoil + 0.76 * retreat);
+    const y = size * (0.77 * (1 - rise) - 0.036 * squeeze - 0.15 * lift + 0.04 * recoil + 0.83 * retreat);
     const angle = -sign * (5 * squeeze - 6 * recoil);
     hand.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg)`;
     hand.style.opacity = ease((t - 0.42) / 0.35) * (1 - retreat);
@@ -225,6 +257,7 @@ export function createCollision(canvas, handStage) {
   let stageSize;
   const worlds = Array.from({ length: 4 }, (_, index) => emblem(index));
   const dust = dustSprite();
+  const energy = energySprite();
   const clouds = Array.from({ length: 20 }, (_, i) => ({
     angle: i * 2.399 + Math.random() * 0.4,
     speed: 0.22 + Math.random() * 0.91,
@@ -282,20 +315,34 @@ export function createCollision(canvas, handStage) {
       const pressure = ease((contactTime - 2.3) / 0.16);
       worlds.forEach((world, index) => {
         const position = pose(contactTime, index, portraitSpread, orbit);
-        halo(position.x, position.y, radius * 1.82, '#8cc474', fade * (0.19 + 0.33 * pressure));
+        halo(position.x, position.y, radius * 2.2, '#9aff36', fade * (0.43 + 0.28 * pressure));
+        ctx.save();
+        ctx.translate(position.x, position.y);
+        ctx.rotate(t * 0.68 + index * 0.8);
+        ctx.globalAlpha = fade * (0.82 + 0.18 * Math.sin(t * 9 + index));
+        const glowSize = radius * 2;
+        ctx.drawImage(energy, -glowSize, -glowSize, glowSize * 2, glowSize * 2);
+        ctx.restore();
         drawDisc(ctx, world, position, radius, fade);
       });
     } else {
       const spread = 1 - Math.exp(-elapsed * 2.9);
-      const surge = (0.55 + clamp(elapsed * 12) * 0.87) * Math.exp(-elapsed * 2.6);
+      const surge = (0.55 + clamp(elapsed * 9) * 0.85) * Math.exp(-elapsed * 1.44);
+      const canopy = ease((elapsed - 0.06) / 0.98);
+      const reach = Math.hypot(cw, ch) / unit;
+      const veil = 0.74 * canopy * (1 - 0.22 * ease((elapsed - 1.12) / 1.0));
+      halo(0, 0.11, reach * (0.49 + canopy * 0.64), '#64b60f', veil);
+      // A wide layer keeps the fine-grain cloud behind the title.
+      ctx.globalAlpha = canopy * 0.7;
+      ctx.drawImage(dust, -reach * 1.38, -reach * 1.12, reach * 2.76, reach * 2.24);
       halo(0, 0, 0.33 + spread * 1.02, '#91c268', Math.exp(-elapsed * 2.6) * 0.43);
 
       // Fast-moving, backlit dust passes the camera, then thins around the title.
       for (const cloud of clouds) {
-        const distance = spread * cloud.speed * 0.8 + elapsed * cloud.speed * 0.19;
+        const distance = spread * cloud.speed * 0.9 + elapsed * cloud.speed * 0.15;
         const x = Math.cos(cloud.angle) * distance;
         const y = Math.sin(cloud.angle) * distance * (1.22 + portraitSpread * 0.26) - elapsed * 0.08;
-        const size = (0.25 + spread * cloud.scale) * (1 + elapsed * 0.25);
+        const size = (0.39 + spread * cloud.scale) * (1 + elapsed * 0.37);
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(cloud.angle + elapsed * cloud.spin);

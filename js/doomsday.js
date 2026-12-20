@@ -1,10 +1,9 @@
 import '../css/doomsday.css';
-import wordmark from '../assets/effects/doomsday-wordmark.svg?url';
 import { icon, icons } from './ui.js';
 import { createCollision, impactTime } from './doom-collision.js';
 
-const duration = impactTime + 1740;
-const titleTime = impactTime + 980;
+const duration = impactTime + 2400;
+const titleTime = impactTime + 1520;
 
 export function playEffect() {
   const dialog = document.createElement('dialog');
@@ -19,7 +18,7 @@ export function playEffect() {
       <button type="button" data-skip>Skip</button>
       <button type="button" class="icon-button" data-close autofocus aria-label="Close effect">${icon('x')}</button>
     </div>
-    <h2 hidden class="doom-reveal"><span class="sr-only">DOOMSDAY</span><img class="doom-wordmark" src="${wordmark}" alt="" /> <small>IS HERE</small></h2>
+    <h2 hidden class="doom-reveal">DOOMSDAY IS HERE</h2>
     <p class="sr-only" role="status"></p>`;
   const canvas = dialog.querySelector('canvas');
   const reveal = dialog.querySelector('h2');
@@ -63,6 +62,9 @@ export function playEffect() {
     status.textContent = 'Doomsday is here';
   }
   function finish() {
+    // Hold the last cloud frame behind the title without running the effect.
+    if (draw && !reduce.matches) draw(duration);
+    else canvas.width = canvas.width;
     clearIntro();
     dialog.classList.add('doom-finished');
     showTitle();
@@ -75,7 +77,7 @@ export function playEffect() {
     if (!draw) return finish();
     status.textContent = 'Four universes converge';
     const wash = dialog.querySelector('.doom-wash');
-    const animation = wash.animate([{ opacity: 0 }, { opacity: 0.99, offset: 0.33 }, { opacity: 1 }], {
+    const animation = wash.animate([{ opacity: 0 }, { opacity: 0.87, offset: 0.22 }, { opacity: 0.92 }], {
       duration,
       fill: 'both',
     });

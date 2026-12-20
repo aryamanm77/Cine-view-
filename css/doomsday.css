@@ -1,3 +1,11 @@
+@font-face {
+  font-family: Oswald;
+  src: url('../assets/fonts/oswald.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 .doom-effect {
   position: fixed;
   inset: 0;
@@ -23,7 +31,7 @@
   pointer-events: none;
 }
 .doom-wash {
-  background: radial-gradient(ellipse at 50% 48%, #183020, #060e0a 69%, #020605);
+  background: radial-gradient(ellipse at 50% 48%, #234b0e, #0f2c06 72%, #081504);
 }
 .doom-energy {
   opacity: 0.2;
@@ -56,7 +64,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('../assets/effects/doom-steel-gauntlet.webp') center / contain no-repeat;
+  background: url('../assets/effects/doom-gauntlet.webp') center / contain no-repeat;
 }
 .doom-hand:last-child::before {
   transform: scaleX(-1);
@@ -110,11 +118,11 @@
   outline: 3px solid white;
   outline-offset: 3px;
 }
-.doom-finished :is(.doom-collision, .doom-hands, .doom-energy) {
+.doom-finished :is(.doom-hands, .doom-energy) {
   display: none;
 }
 .doom-finished .doom-wash {
-  background: radial-gradient(ellipse at 50% 46%, #18301c, #080f0c 78%);
+  background: radial-gradient(ellipse at 50% 52%, #345f08, #122c06 84%);
 }
 .doom-finished .icon-button {
   top: calc(14px + env(safe-area-inset-top));
@@ -128,31 +136,19 @@
   position: absolute;
   top: 48%;
   left: 50%;
-  width: min(90vw, 118vh, 1100px);
+  width: min(92vw, 138vh, 1050px);
   transform: translate(-50%, -50%);
   margin: 0;
   pointer-events: none;
+  color: #ddffa2;
+  font:
+    700 clamp(24px, min(8.8vw, 12vh), 96px) / 1.16 Oswald,
+    Impact,
+    sans-serif;
+  letter-spacing: 0.005em;
   text-align: center;
-}
-.doom-wordmark {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 754 / 112;
-  filter: drop-shadow(0 8px 9px #010603e0) drop-shadow(0 0 16px #69947c5c);
-}
-.doom-reveal small {
-  display: block;
-  margin-top: 0.35em;
-  padding-left: 0.65em;
-  color: #dce9d6;
-  font-size: clamp(12px, min(2.35vw, 3.5vh), 31px);
-  font-weight: 750;
-  font-style: italic;
-  letter-spacing: 0.65em;
-  text-shadow:
-    0 2px 2px #060a07,
-    0 0 12px #8adb9070;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px #1d520bde;
 }
 @media (prefers-reduced-motion: no-preference) {
   .doom-reveal:not([hidden]) {
@@ -171,10 +167,5 @@
   to {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
-  }
-}
-@media (forced-colors: active) {
-  .doom-wordmark {
-    filter: none;
   }
 }
