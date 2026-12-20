@@ -89,6 +89,11 @@ try {
   await close.tap();
   await dialog.waitFor({ state: 'detached' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Freeze JavaScript timers for the layout checks. On a busy CI worker,
+  // the title can otherwise dismiss between the visibility and size checks.
+  const layoutTime = new Date();
+  await page.clock.install({ time: layoutTime });
+  await page.clock.pauseAt(new Date(layoutTime.getTime() + 60000));
   await visit('index.html');
   assert.equal(await badge.evaluate((img) => getComputedStyle(img).animationName), 'none');
   for (const [width, height] of [
@@ -123,6 +128,7 @@ try {
   assert.notEqual(await get('.hero').getAttribute('data-film'), 'avengers-doomsday-english');
   await launch.click();
   await reveal.waitFor();
+  await page.clock.runFor(2600);
   await dialog.waitFor({ state: 'detached', timeout: 8000 });
   assert.deepEqual(errors, []);
   console.log(
