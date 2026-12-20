@@ -21,10 +21,6 @@ const launch = get('#play-effect');
 const replay = get('[data-replay]');
 try {
   await visit('');
-  await launch.waitFor();
-  await page.waitForLoadState('load');
-  assert.equal(await dialog.count(), 0);
-  await launch.tap();
   await dialog.waitFor();
   assert.equal(await get('.doom-clock').count(), 0);
   assert.equal(await get('[data-skip]').isVisible(), true);
@@ -47,6 +43,7 @@ try {
   assert.equal(await dialog.count(), 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await launch.waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('cineview.doomsday.seen')), '1');
   assert.equal(await dialog.count(), 0);
   await launch.tap();
   await get('[data-skip]').tap();
@@ -107,7 +104,7 @@ try {
   assert.equal(await dialog.count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    'Passed Doomsday tap-only launch, automatic dismissal, replay, skip, history return, keyboard, reduced motion, rotation, layout and showtimes.',
+    'Passed Doomsday first-visit autoplay, manual launch after reload, automatic dismissal, replay, skip, history return, keyboard, reduced motion, rotation, layout and showtimes.',
   );
 } finally {
   await browser.close();

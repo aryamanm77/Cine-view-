@@ -303,7 +303,43 @@ function renderFilms() {
   icons(grid);
 }
 
-async function launchDoomsday(button) {
+const doomSeenKey = 'cineview.doomsday.seen';
+let doomSeen = false;
+
+function hasSeenDoomsday() {
+  if (doomSeen) return true;
+  for (const storage of ['localStorage', 'sessionStorage']) {
+    try {
+      if (window[storage].getItem(doomSeenKey) === '1') return true;
+    } catch {
+      // Storage may be unavailable in some browser privacy modes.
+    }
+  }
+  return false;
+}
+
+function rememberDoomsday() {
+  doomSeen = true;
+  for (const storage of ['localStorage', 'sessionStorage']) {
+    try {
+      window[storage].setItem(doomSeenKey, '1');
+      return;
+    } catch {
+      // Try session storage if the persistent write fails.
+    }
+  }
+}
+
+function canAutoPlayDoomsday() {
+  const navigation = performance.getEntriesByType('navigation')[0];
+  return !hasSeenDoomsday() &&
+    navigation?.type !== 'back_forward' &&
+    !location.hash &&
+    status === 'now' &&
+    !filterIds.some((id) => document.getElementById(id).value);
+}
+
+async function launchDoomsday(button, automatic = false) {
   if (button.hasAttribute('aria-busy') || document.querySelector('.doom-effect[open]')) return;
   button.setAttribute('aria-busy', 'true');
   const showtimes = document.querySelector('.hero-actions a').href;
@@ -311,9 +347,11 @@ async function launchDoomsday(button) {
   status.textContent = '';
   try {
     const { playEffect } = await import('./doomsday.js');
-    if (button.isConnected) playEffect(showtimes);
+    if (!button.isConnected || (automatic && !canAutoPlayDoomsday())) return;
+    playEffect(showtimes);
+    rememberDoomsday();
   } catch (error) {
-    status.textContent = 'Doomsday animation could not load. Try again.';
+    if (!automatic) status.textContent = 'Doomsday animation could not load. Try again.';
     console.warn('Doomsday animation unavailable', error);
   } finally {
     button.removeAttribute('aria-busy');
@@ -365,6 +403,8 @@ if (home) {
     { passive: true },
   );
   renderSlide();
+  const launchButton = hero.querySelector('#play-effect');
+  if (launchButton && canAutoPlayDoomsday()) launchDoomsday(launchButton, true);
 }
 document.querySelector('.series-filters').addEventListener('click', (event) => {
   const button = event.target.closest('[data-series]');
