@@ -304,13 +304,15 @@ function renderFilms() {
 }
 
 const doomSeenKey = 'cineview.doomsday.seen';
+// One automatic play per edition of the intro, including returning visitors.
+const doomIntroVersion = '2';
 let doomSeen = false;
 
 function hasSeenDoomsday() {
   if (doomSeen) return true;
   for (const storage of ['localStorage', 'sessionStorage']) {
     try {
-      if (window[storage].getItem(doomSeenKey) === '1') return true;
+      if (window[storage].getItem(doomSeenKey) === doomIntroVersion) return true;
     } catch {
       // Storage may be unavailable in some browser privacy modes.
     }
@@ -322,7 +324,7 @@ function rememberDoomsday() {
   doomSeen = true;
   for (const storage of ['localStorage', 'sessionStorage']) {
     try {
-      window[storage].setItem(doomSeenKey, '1');
+      window[storage].setItem(doomSeenKey, doomIntroVersion);
       return;
     } catch {
       // Try session storage if the persistent write fails.

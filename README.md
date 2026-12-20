@@ -122,6 +122,6 @@ The collection is editorial. Add records in `js/marvel-films.json` or tag existi
 
 ## Doomsday effect
 
-The silent animation plays automatically on the first regular homepage visit in each browser. On later visits, press the floating green Doom icon at the bottom center of the homepage to play it again. Two illustrated gauntlets crush four glowing universe emblems before “DOOMSDAY IS HERE” appears. The intro returns to the homepage on its own. Close and Escape dismiss it immediately. Skip jumps to the reveal. To play it again, tap the floating Doom icon.
+The silent animation plays automatically on the first regular homepage visit for this edition of the intro in each browser. On later visits, press the floating green Doom icon at the bottom center of the homepage to play it again. Two illustrated gauntlets crush four glowing universe emblems before “DOOMSDAY IS HERE” appears. The intro returns to the homepage on its own. Close and Escape dismiss it immediately. Skip jumps to the reveal. To play it again, tap the floating Doom icon.
 
 Autoplay skips browser history returns, deep links and filtered results. It loads separately from the catalogue and pauses in hidden tabs. Reduced motion keeps the launcher still and shows the title directly. Run `node scripts/browser-doomsday.mjs` with Playwright and the preview server to test the effect.

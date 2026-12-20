@@ -23,6 +23,12 @@ const close = get('[data-close]');
 const launch = get('#play-effect');
 const reveal = get('.doom-reveal');
 try {
+  // Simulate a browser that already watched the earlier edition.
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('doom-test-seeded')) return;
+    localStorage.setItem('cineview.doomsday.seen', '1');
+    sessionStorage.setItem('doom-test-seeded', '1');
+  });
   await visit('');
   await dialog.waitFor();
   assert.equal(await get('.doom-clock').count(), 0);
@@ -41,7 +47,7 @@ try {
   assert.equal(await dialog.count(), 0);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await launch.waitFor();
-  assert.equal(await page.evaluate(() => localStorage.getItem('cineview.doomsday.seen')), '1');
+  assert.equal(await page.evaluate(() => localStorage.getItem('cineview.doomsday.seen')), '2');
   assert.equal(await dialog.count(), 0);
   for (const [width, height] of [
     [320, 568],
@@ -120,7 +126,7 @@ try {
   await dialog.waitFor({ state: 'detached', timeout: 8000 });
   assert.deepEqual(errors, []);
   console.log(
-    'Passed Doomsday first-visit autoplay, manual launch after reload, automatic dismissal, icon motion, skip, keyboard, reduced motion, rotation and layout.',
+    'Passed Doomsday autoplay for returning viewers on the new edition, manual launch after reload, automatic dismissal, icon motion, skip, keyboard, reduced motion, rotation and layout.',
   );
 } finally {
   await browser.close();
