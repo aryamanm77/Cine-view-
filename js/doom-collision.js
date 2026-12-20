@@ -4,7 +4,8 @@ const ease = (v) => {
   return x * x * (3 - 2 * x);
 };
 const tau = 2 * Math.PI;
-const impact = 2.46;
+export const impactTime = 2460;
+const impact = impactTime / 1000;
 const quadrants = [0, 1, 3, 2];
 
 // Draw the four marks as monochrome silhouettes so they stay readable in the glow.
@@ -113,14 +114,61 @@ function corona(ctx, x, y, r, t, offset) {
   }
 }
 
+// Build the dust texture once. The blast draws it at several depths, with
+// each layer moving at its own speed and gradually losing contrast.
+function dustSprite() {
+  const size = 192;
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = size;
+  const ctx = sprite.getContext('2d');
+  const pixels = ctx.createImageData(size, size);
+  const noise = Float32Array.from({ length: 32 * 32 }, () => Math.random());
+  function sample(x, y) {
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const u = ease(x - i);
+    const v = ease(y - j);
+    const at = (a, b) => noise[(a & 31) + (b & 31) * 32];
+    return (
+      (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
+    );
+  }
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const v = y / size;
+      const edge = 1 - ease(Math.hypot(u - 0.5, v - 0.5) * 2);
+      const density =
+        sample(5 * u, 5 * v) * 0.58 + sample(13 * u + 12, 13 * v) * 0.27 + sample(27 * u, 27 * v + 4) * 0.15;
+      const light = clamp(density * 1.3 - v * 0.18 + (Math.random() - 0.5) * 0.13);
+      const index = (y * size + x) * 4;
+      pixels.data[index] = 45 + light * 132;
+      pixels.data[index + 1] = 78 + light * 164;
+      pixels.data[index + 2] = 30 + light * 53;
+      pixels.data[index + 3] = 255 * edge * clamp((density - 0.24) * 2.4);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return sprite;
+}
+
 export function createCollision(canvas) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   const worlds = Array.from({ length: 4 }, (_, index) => emblem(index));
-  const particles = Array.from({ length: 480 }, (_, i) => ({
+  const dust = dustSprite();
+  const clouds = Array.from({ length: 20 }, (_, i) => ({
+    angle: i * 2.399 + Math.random() * 0.4,
+    speed: 0.22 + Math.random() * 0.91,
+    scale: 0.44 + Math.random() * 1.1,
+    spin: Math.random() - 0.5,
+  }));
+  const particles = Array.from({ length: 310 }, (_, i) => ({
     angle: Math.random() * tau,
     speed: 0.07 + Math.random() ** 1.7 * 0.87,
-    size: 0.001 + Math.random() ** 2 * 0.011,
+    size: 0.001 + Math.random() ** 3 * 0.019,
+    drag: 0.7 + Math.random() * 1.9,
+    depth: 0.6 + Math.random() * 0.9,
     turn: Math.random() - 0.5,
     color: ['#b0ff9b', '#49d074', '#e8ffd1', '#8eedd5'][i % 4],
   }));
@@ -148,7 +196,11 @@ export function createCollision(canvas) {
     ctx.setTransform(unit, 0, 0, unit, cw / 2, ch * 0.48);
     ctx.clearRect(-cw / unit, -ch / unit, (2 * cw) / unit, (2 * ch) / unit);
     const portraitSpread = 1.1 + 1.15 * clamp((h / w - 1) / 0.9);
-    const crush = ease((t - 1.85) / (impact - 1.85));
+    // Resistance builds before the final snap. Keep the symbols readable
+    // until contact, then flatten them along the direction of compression.
+    const grip = ease((t - 1.77) / 0.49);
+    const hit = ease((t - 2.21) / (impact - 2.21));
+    const crush = 0.52 * grip + 0.48 * hit;
     if (t < impact) {
       const fade = ease((t - 0.2) / 0.48);
       const arrive = ease((t - 0.18) / 0.96);
@@ -162,50 +214,58 @@ export function createCollision(canvas) {
         const distance = (0.344 + 0.065 * (1 - arrive)) * (1 - 0.92 * crush);
         const x = Math.cos(angle) * distance,
           y = Math.sin(angle) * distance * portraitSpread;
-        const r = 0.111 * (1 - 0.46 * crush ** 3);
+        const r = 0.111 * (1 - 0.49 * hit);
         halo(x, y, r * 2.28, '#a0fa43', fade * (0.82 + 0.18 * crush));
         halo(x, y, r * 1.51, '#e4ffa5', fade * 0.86);
         ctx.globalAlpha = fade * (0.84 + 0.16 * Math.sin(t * 16 + i));
         corona(ctx, x, y, r, t, i);
         ctx.globalAlpha = fade;
-        ctx.drawImage(worlds[i], x - r * 1.2, y - r * 1.2, 2.4 * r, 2.4 * r);
+        const squeeze = 1 - 0.56 * hit;
+        ctx.drawImage(worlds[i], x - r * 1.2 * squeeze, y - r * 1.2, 2.4 * r * squeeze, 2.4 * r);
       }
       if (crush > 0.4) halo(0, 0, 0.35, '#c9ff89', 0.66 * crush ** 3);
     } else {
       const elapsed = t - impact;
-      const spread = 1 - Math.exp(-elapsed * 2.7);
-      halo(0, 0, 0.23 + spread * 0.9, '#90ed57', Math.exp(-elapsed * 2.6) * 0.83);
-      halo(0, 0, 0.1 + spread * 0.55, '#f2ffd4', Math.exp(-elapsed * 8) * 0.89);
-      for (let i = 0; i < 15; i++) {
-        const angle = i * 2.4;
-        const radius = spread * (0.14 + (i % 6) * 0.07);
-        const x = radius * Math.cos(angle);
-        const y = radius * Math.sin(angle) * 1.55;
-        halo(
-          x,
-          y,
-          0.13 + spread * (0.2 + (i % 3) * 0.09),
-          '#6ed21a',
-          clamp(elapsed * 13) * Math.exp(-elapsed * 2.2) * 0.45,
-        );
+      const spread = 1 - Math.exp(-elapsed * 2.9);
+      const surge = clamp(elapsed * 11) * Math.exp(-elapsed * 2.5);
+      halo(0, 0, 0.33 + spread * 1.02, '#9ed74a', Math.exp(-elapsed * 2) * 0.68);
+
+      // Fast-moving, backlit dust passes the camera, then thins around the title.
+      for (const cloud of clouds) {
+        const distance = spread * cloud.speed * 0.8 + elapsed * cloud.speed * 0.19;
+        const x = Math.cos(cloud.angle) * distance;
+        const y = Math.sin(cloud.angle) * distance * (1.22 + portraitSpread * 0.26) - elapsed * 0.08;
+        const size = (0.25 + spread * cloud.scale) * (1 + elapsed * 0.25);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(cloud.angle + elapsed * cloud.spin);
+        ctx.globalAlpha = surge * (0.75 + cloud.speed * 0.23);
+        ctx.drawImage(dust, -size / 2, -size / 2, size, size);
+        ctx.restore();
       }
-      ctx.globalAlpha = Math.exp(-elapsed * 5) * 0.85;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 0.08 + spread * 0.65, 0.06 + spread * 0.48, 0.13, 0, tau);
-      ctx.strokeStyle = '#c5ffa2';
-      ctx.lineWidth = 0.004;
-      ctx.stroke();
+      // Keep the flash concentrated at the point of impact.
+      halo(0, 0, 0.16 + spread * 0.48, '#f2ffd0', Math.exp(-elapsed * 9.5) * 0.96);
       for (const p of particles) {
-        const r = 0.06 + spread * p.speed + elapsed * p.speed * 0.17;
-        const a = p.angle + elapsed * p.turn;
-        const x = r * Math.cos(a),
-          y = r * Math.sin(a) + elapsed ** 2 * 0.045;
-        ctx.globalAlpha = Math.exp(-elapsed * (0.9 + p.speed)) * clamp(elapsed * 25);
+        const r = (1 - Math.exp(-elapsed * p.drag * 3)) * p.speed * p.depth + elapsed * p.speed * 0.15;
+        const a = p.angle + elapsed * p.turn * 0.65;
+        const x = r * Math.cos(a);
+        const y = r * Math.sin(a) + elapsed ** 2 * 0.105;
+        const motion = Math.exp(-elapsed * p.drag * 2.8);
+        ctx.globalAlpha = Math.exp(-elapsed * (1.18 + p.speed)) * clamp(elapsed * 28);
         ctx.fillStyle = p.color;
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(a + elapsed * p.turn);
-        ctx.fillRect(0, 0, p.size * (1.3 + Math.exp(-elapsed * 7) * 6), p.size * 0.65);
+        if (p.size > 0.011) {
+          ctx.beginPath();
+          ctx.moveTo(p.size * (1 + motion * 3), 0);
+          ctx.lineTo(0, p.size * 0.63);
+          ctx.lineTo(-p.size * 0.63, -p.size * 0.3);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.fillRect(0, 0, p.size * (1.1 + motion * 7), p.size * 0.6);
+        }
         ctx.restore();
       }
     }

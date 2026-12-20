@@ -1,8 +1,9 @@
 import '../css/doomsday.css';
 import { icon, icons } from './ui.js';
-import { createCollision } from './doom-collision.js';
+import { createCollision, impactTime } from './doom-collision.js';
 
-const duration = 3650;
+const duration = 4370;
+const titleTime = impactTime + 1110;
 
 function animateIntro(dialog) {
   const wash = dialog
@@ -13,15 +14,27 @@ function animateIntro(dialog) {
     return hand.animate(
       [
         { transform: `translate(${sign * 48}%, 165%) rotate(${sign * -13}deg)`, opacity: 0 },
-        { transform: `translate(${sign * 29}%, 18%) rotate(${sign * -16}deg)`, opacity: 1, offset: 0.35 },
         {
-          transform: `translate(${sign * 27}%, 12%) rotate(${sign * -15}deg)`,
+          transform: `translate(${sign * 29}%, 18%) rotate(${sign * -16}deg)`,
           opacity: 1,
-          offset: 0.51,
-          easing: 'ease-in',
+          offset: 1260 / duration,
         },
-        { transform: `translate(${sign * -23}%, -9%) rotate(${sign * -27}deg)`, opacity: 1, offset: 0.674 },
-        { transform: `translate(${sign * 8}%, 20%) rotate(${sign * -18}deg)`, opacity: 0.8, offset: 0.75 },
+        {
+          transform: `translate(${sign * 27}%, 12%) rotate(${sign * -11}deg)`,
+          opacity: 1,
+          offset: 1770 / duration,
+          easing: 'cubic-bezier(0.86, 0.03, 1, 0.75)',
+        },
+        {
+          transform: `translate(${sign * -23}%, -9%) rotate(${sign * -30}deg)`,
+          opacity: 1,
+          offset: impactTime / duration,
+        },
+        {
+          transform: `translate(${sign * 8}%, 20%) rotate(${sign * -18}deg)`,
+          opacity: 0.8,
+          offset: (impactTime + 210) / duration,
+        },
         { transform: `translate(${sign * 45}%, 120%) rotate(${sign * -8}deg)`, opacity: 0 },
       ],
       { duration, fill: 'both' },
@@ -60,7 +73,9 @@ export function playEffect() {
   let dismissTimer, frame;
   function render() {
     if (!dialog.open || document.hidden || !tracks.length) return;
-    draw(Number(tracks[0].currentTime) || 0);
+    const time = Number(tracks[0].currentTime) || 0;
+    draw(time);
+    if (time >= titleTime) showTitle();
     frame = requestAnimationFrame(render);
   }
   function clearIntro() {
@@ -74,17 +89,21 @@ export function playEffect() {
   }
   function scheduleDismiss() {
     cancelDismiss();
-    if (dialog.open && !reveal.hidden && !document.hidden) {
+    if (dialog.open && !tracks.length && !reveal.hidden && !document.hidden) {
       dismissTimer = setTimeout(() => dialog.close(), 2600);
     }
+  }
+  function showTitle() {
+    if (!reveal.hidden) return;
+    reveal.hidden = false;
+    status.textContent = 'Doomsday is here';
   }
   function finish() {
     clearIntro();
     dialog.classList.add('doom-finished');
-    reveal.hidden = false;
+    showTitle();
     if (document.activeElement === skip) close.focus();
     skip.hidden = true;
-    status.textContent = 'Doomsday is here';
     scheduleDismiss();
   }
   function play() {

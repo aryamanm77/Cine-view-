@@ -115,7 +115,7 @@
   display: none;
 }
 .doom-finished .doom-wash {
-  background: radial-gradient(ellipse at center, #1b4b11, #071e06 85%);
+  background: radial-gradient(ellipse at 50% 46%, #18301c, #080f0c 78%);
 }
 .doom-finished .icon-button {
   top: calc(14px + env(safe-area-inset-top));
@@ -133,37 +133,65 @@
   margin: 0;
   pointer-events: none;
   font:
-    600 min(14vw, 28vh, 196px) / 1.1 Cinzel,
+    700 min(13.5vw, 26vh, 184px) / 1.04 Cinzel,
     Georgia,
     serif;
   text-align: center;
-  letter-spacing: -0.07em;
-  color: #dfefdb;
-  filter: drop-shadow(0 3px 1px #001c12) drop-shadow(0 0 24px #4dffad55);
+  letter-spacing: -0.055em;
+  color: #e0e9d6;
+  filter: drop-shadow(0 1px 0 #b6d49f55) drop-shadow(0 3px 1px #080c08) drop-shadow(0 8px 9px #040804c7);
 }
-.doom-reveal span {
+.doom-reveal span,
+.doom-reveal small {
   display: block;
-  background: linear-gradient(#307753 0%, #ecffde 26%, #b2daba 47%, #467260 55%, #d6ffda 78%, #72a996);
+  color: #d1e2cd;
+  background:
+    repeating-linear-gradient(176deg, #182b1f30 0 0.6px, transparent 0.9px 2.2px),
+    linear-gradient(
+      174deg,
+      #556c5b 9%,
+      #c9debf 22%,
+      #f2f8dc 36%,
+      #94ad90 49%,
+      #344c3d 51%,
+      #759078 64%,
+      #dae6c7 79%,
+      #52745c 91%
+    );
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.008em #cadbb25e;
 }
 .doom-reveal small {
-  display: block;
-  color: #d4ffe8;
-  margin-top: 0.45em;
-  font-size: 0.3em;
-  letter-spacing: 0.5em;
-  padding-left: 0.5em;
-  font-weight: 600;
+  margin-top: 0.54em;
+  padding-left: 0.52em;
+  font-size: 0.29em;
+  letter-spacing: 0.52em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doom-reveal:not([hidden]) {
+    animation: doom-engraving-reveal 820ms cubic-bezier(0.18, 0.62, 0.24, 1) both;
+  }
+}
+@keyframes doom-engraving-reveal {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.045);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
 }
 @media (max-height: 500px) {
   .doom-reveal {
-    font-size: min(14vw, 22vh);
+    font-size: min(13.5vw, 22vh);
   }
 }
 @media (forced-colors: active) {
-  .doom-reveal span {
+  .doom-reveal :is(span, small) {
     -webkit-text-fill-color: currentColor;
+    -webkit-text-stroke: 0;
   }
 }
