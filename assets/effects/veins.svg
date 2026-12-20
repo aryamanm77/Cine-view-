@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="760" viewBox="0 0 420 760" fill="none">
+  <defs>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop stop-color="#cffa81" stop-opacity=".19"/>
+      <stop offset=".45" stop-color="#c5fe76" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#bbf93a" stop-opacity=".02"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#fade)" stroke-width="4" filter="url(#soft)">
+    <path d="M40 -12C124 85 68 125 96 216S52 371 69 467 3 712 10 757M96 196C85 154 47 92-4 77"/>
+    <path d="M199 -25C115 93 175 116 194 170S228 302 172 354 151 431 145 484 90 590 133 713M181 131C165 94 117 112 70 141S43 201-18 240"/>
+    <path d="M378 -15C362 130 255 121 250 252S206 315 214 406 166 528 217 705M250 252Q269 167 426 145"/>
+    <path d="M462 244C365 209 312 346 332 408S297 498 296 559 223 707 301 791M410 58C362 103 342 95 295 88S185 116 211 217"/>
+  </g>
+</svg>

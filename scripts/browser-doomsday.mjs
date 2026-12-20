@@ -23,6 +23,20 @@ try {
   await dialog.waitFor();
   assert.equal(await get('#play-effect').count(), 0);
   assert.ok(await get('[data-skip]').isVisible());
+  assert.equal(await get('.doom-time b').count(), 5);
+  await page.waitForFunction(
+    () => {
+      const clock = document.querySelector('.doom-clock');
+      return clock && getComputedStyle(clock).opacity === '1' && !document.querySelector('.doom-finished');
+    },
+    null,
+    { timeout: 15000 },
+  );
+  assert.ok(
+    await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth),
+    'The intro must never expand the mobile viewport',
+  );
+  assert.ok(await get('.doom-clock').isVisible());
   await replay.waitFor({ timeout: 16000 });
   assert.equal(await get('.doom-reveal').textContent(), 'DOOMSDAY IS HERE');
   await dialog.waitFor({ state: 'detached', timeout: 8000 });

@@ -122,6 +122,6 @@ The collection is editorial. Add records in `js/marvel-films.json` or tag existi
 
 ## Doomsday effect
 
-Opening or refreshing the homepage starts a silent countdown automatically. Four orbs converge to reveal the title. The intro returns to the homepage on its own. Close and Escape dismiss it immediately. Skip jumps to the reveal, Replay starts again and Showtimes opens the film’s booking page.
+Opening or refreshing the homepage starts a silent countdown automatically. A green wash rolls over the catalogue, two mechanical hands rise, and a five-part live timer appears. It counts to the film’s release in India, then to the next clearly labelled demo showtime in IST. The original shot is rendered offline with `scripts/render-hands.py` and animated with the Web Animations API. Run `node scripts/test-doom-clock.mjs` to check the clock. The intro returns to the homepage on its own. Close and Escape dismiss it immediately. Skip jumps to the reveal, Replay starts again and Showtimes opens the film’s booking page.
 
 The intro skips browser history returns, deep links and filtered results. It loads separately from the catalogue and pauses in hidden tabs. Reduced motion shows the still reveal with an option to play the sequence. Run `node scripts/browser-doomsday.mjs` with Playwright and the preview server to test the effect.

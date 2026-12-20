@@ -1,3 +1,7 @@
+body:has(.doom-effect[open]) #lineup {
+  overflow: clip;
+}
+
 .doom-effect {
   position: fixed;
   inset: 0;
@@ -7,32 +11,178 @@
   max-height: none;
   margin: 0;
   padding: 0;
-  border: none;
+  border: 0;
   overflow: hidden;
-  background: #010705;
+  background: transparent;
   color: #fff;
+  --stage: min(100vw, 65vh, 680px);
 }
 .doom-effect::backdrop {
-  background: #010705;
+  background: transparent;
 }
-.doom-effect canvas {
+.doom-wash,
+.doom-energy {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
 }
-.doom-controls,
+.doom-wash {
+  background: linear-gradient(178deg, #1d570c 0%, #174608 45%, #113209 100%);
+}
+.doom-energy {
+  background:
+    url('../assets/effects/veins.svg') center / cover,
+    radial-gradient(ellipse 62% 30% at 4% 92%, #49d016f0, transparent),
+    radial-gradient(ellipse 62% 30% at 96% 92%, #49d016f0, transparent);
+}
+.doom-hands {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  margin-left: calc(-0.5 * var(--stage));
+  width: var(--stage);
+  height: calc(0.5 * var(--stage));
+  pointer-events: none;
+}
+.doom-hands::before,
+.doom-hands::after {
+  content: '';
+  position: absolute;
+  bottom: -1%;
+  width: 50%;
+  height: 100%;
+  background: url('../assets/effects/hand.webp') center / contain no-repeat;
+  filter: contrast(1.5) brightness(1.15);
+}
+.doom-hands::before {
+  left: 0;
+}
+.doom-hands::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+.doom-clock {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: clamp(16px, min(5.05vw, 6vh), 46px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.doom-time {
+  display: flex;
+  align-items: start;
+  justify-content: center;
+  font-size: 1.56em;
+  line-height: 1.01;
+  font-variant-numeric: tabular-nums;
+}
+.doom-time span {
+  position: relative;
+  width: 1.24em;
+}
+.doom-time span + span {
+  margin-left: 0.5em;
+}
+.doom-time span + span::before {
+  content: ':';
+  position: absolute;
+  left: -0.25em;
+  transform: translateX(-50%);
+  top: -0.055em;
+}
+.doom-time b {
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+.doom-time small {
+  display: block;
+  font-size: max(7px, 0.193em);
+  line-height: 1.5;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  margin-top: 0.26em;
+}
+.doom-target {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(100% + 1.4em);
+  font-size: max(11px, 0.41em);
+  letter-spacing: 0.01em;
+  color: #cfe9c7;
+}
+.doom-controls {
+  display: contents;
+}
+.doom-controls [data-skip] {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  color: white;
+  background: #081906de;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 26px;
+  font-weight: 500;
+}
+.doom-controls .icon-button {
+  position: absolute;
+  bottom: calc(2.85% + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(44px, min(12.6vw, 10vh), 58px);
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: #061402;
+  background: #51b600;
+  box-shadow: 0 4px 10px #0008;
+}
+.doom-controls .icon-button svg {
+  width: 41%;
+  height: auto;
+  stroke-width: 2.2;
+}
+.doom-controls .icon-button:hover {
+  background: #7fda38;
+}
+.doom-effect :focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+.doom-finished :is(.doom-clock, .doom-hands, .doom-energy) {
+  display: none;
+}
+.doom-finished .doom-wash {
+  background: radial-gradient(ellipse at center, #1b4b11, #071e06 85%);
+}
+.doom-finished .icon-button {
+  top: calc(14px + env(safe-area-inset-top));
+  bottom: auto;
+  right: max(14px, env(safe-area-inset-right));
+  left: auto;
+  transform: none;
+  width: 44px;
+}
 .doom-actions {
   position: absolute;
   display: flex;
   align-items: center;
   gap: 12px;
+  bottom: calc(clamp(20px, 9vh, 110px) + env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  justify-content: center;
 }
-.doom-controls {
-  top: calc(16px + env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-}
-.doom-controls button,
 .doom-actions button {
   min-height: 44px;
   padding: 0 16px;
@@ -42,19 +192,8 @@
   font-size: 14px;
   font-weight: 650;
 }
-.doom-controls .icon-button {
-  width: 44px;
-  padding: 0;
-}
-.doom-controls button:hover,
 .doom-actions button:hover {
   background: #194433;
-}
-.doom-actions {
-  bottom: calc(clamp(20px, 9vh, 110px) + env(safe-area-inset-bottom));
-  left: 0;
-  right: 0;
-  justify-content: center;
 }
 .doom-actions .button {
   border-radius: 24px;
@@ -103,8 +242,11 @@
   .doom-actions {
     bottom: max(12px, env(safe-area-inset-bottom));
   }
-  .doom-controls {
-    top: max(8px, env(safe-area-inset-top));
+  .doom-hands::before {
+    left: -9%;
+  }
+  .doom-hands::after {
+    right: -9%;
   }
   .doom-reveal {
     font-size: min(14vw, 22vh);
