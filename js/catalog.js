@@ -342,13 +342,12 @@ function canAutoPlayDoomsday() {
 async function launchDoomsday(button, automatic = false) {
   if (button.hasAttribute('aria-busy') || document.querySelector('.doom-effect[open]')) return;
   button.setAttribute('aria-busy', 'true');
-  const showtimes = './movie-details.html?film=avengers-doomsday-english#showtimes';
   const status = document.querySelector('#doom-launch-status');
   status.textContent = '';
   try {
     const { playEffect } = await import('./doomsday.js');
     if (!button.isConnected || (automatic && !canAutoPlayDoomsday())) return;
-    playEffect(showtimes);
+    playEffect();
     rememberDoomsday();
   } catch (error) {
     if (!automatic) status.textContent = 'Doomsday animation could not load. Try again.';

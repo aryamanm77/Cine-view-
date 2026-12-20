@@ -11,6 +11,9 @@ const page = await browser.newPage({
   hasTouch: true,
   reducedMotion: 'no-preference',
 });
+await page.route('**/*', (route) =>
+  new URL(route.request().url()).origin === new URL(root).origin ? route.continue() : route.abort(),
+);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const get = (s) => page.locator(s);
@@ -18,19 +21,20 @@ const visit = (path) => page.goto(new URL(path, root).href, { waitUntil: 'domcon
 const dialog = get('.doom-effect');
 const close = get('[data-close]');
 const launch = get('#play-effect');
-const replay = get('[data-replay]');
+const reveal = get('.doom-reveal');
 try {
   await visit('');
   await dialog.waitFor();
   assert.equal(await get('.doom-clock').count(), 0);
   assert.equal(await get('[data-skip]').isVisible(), true);
   assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth));
-  await replay.waitFor({ timeout: 16000 });
+  await reveal.waitFor({ timeout: 16000 });
   // The canvas keeps its backing dimensions after the collision ends. This
   // checks that a frame ran without sampling a time-sensitive animation phase.
   assert.ok(await get('.doom-collision').evaluate((canvas) => canvas.width > 300));
 
-  assert.equal(await get('.doom-reveal').textContent(), 'DOOMSDAY IS HERE');
+  assert.equal(await reveal.textContent(), 'DOOMSDAY IS HERE');
+  assert.equal(await dialog.locator('[data-replay], [data-shows]').count(), 0);
   await dialog.waitFor({ state: 'detached', timeout: 8000 });
   await get('[data-direction="1"]').tap();
   await get('[data-direction="-1"]').tap();
@@ -70,21 +74,17 @@ try {
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  const badge = launch.locator('img');
+  assert.equal(await badge.evaluate((img) => getComputedStyle(img).animationName), 'doom-badge-float');
+  await page.setViewportSize({ width: 844, height: 390 });
   await launch.tap();
   await get('[data-skip]').tap();
-  await replay.tap();
-  await page.setViewportSize({ width: 844, height: 390 });
-  await get('[data-skip]').tap();
-  await replay.waitFor();
+  await reveal.waitFor();
   await close.tap();
   await dialog.waitFor({ state: 'detached' });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit('index.html');
-  await launch.focus();
-  await page.keyboard.press('Enter');
-  await replay.waitFor();
-  await replay.focus();
-  assert.equal(await replay.innerText(), 'Play animation');
+  assert.equal(await badge.evaluate((img) => getComputedStyle(img).animationName), 'none');
   for (const [width, height] of [
     [320, 568],
     [375, 812],
@@ -96,23 +96,17 @@ try {
     [1920, 1080],
   ]) {
     await page.setViewportSize({ width, height });
+    await launch.focus();
+    await page.keyboard.press('Enter');
+    await reveal.waitFor();
+    const end = await reveal.boundingBox();
     assert.ok(
-      await dialog.evaluate((el) => {
-        const end = el.querySelector('h2').getBoundingClientRect();
-        const bottom = el.querySelector('.doom-actions').getBoundingClientRect();
-        return (
-          end.left >= 0 &&
-          end.right <= innerWidth &&
-          end.bottom < bottom.top &&
-          bottom.bottom <= innerHeight &&
-          el.scrollWidth <= innerWidth
-        );
-      }),
-      'Effect does not fit ' + width + 'x' + height,
+      end.x >= 0 && end.x + end.width <= width && end.y >= 0 && end.y + end.height <= height,
+      'Reveal does not fit ' + width + 'x' + height,
     );
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
   }
-  await page.keyboard.press('Escape');
-  await dialog.waitFor({ state: 'detached' });
   for (const path of ['movies.html', 'index.html?query=iron', 'index.html#lineup']) {
     await visit(path);
     await get('.poster-card').first().waitFor();
@@ -122,16 +116,11 @@ try {
   await get('[data-direction="1"]').click();
   assert.notEqual(await get('.hero').getAttribute('data-film'), 'avengers-doomsday-english');
   await launch.click();
-  await replay.waitFor();
-  await get('[data-shows]').click();
-  await get('.showtime').first().waitFor();
-  assert.equal(new URL(page.url()).searchParams.get('film'), 'avengers-doomsday-english');
-  await page.goBack({ waitUntil: 'domcontentloaded' });
-  await get('.hero').waitFor();
-  assert.equal(await dialog.count(), 0);
+  await reveal.waitFor();
+  await dialog.waitFor({ state: 'detached', timeout: 8000 });
   assert.deepEqual(errors, []);
   console.log(
-    'Passed Doomsday first-visit autoplay, manual launch after reload, automatic dismissal, replay, skip, history return, keyboard, reduced motion, rotation, layout and showtimes.',
+    'Passed Doomsday first-visit autoplay, manual launch after reload, automatic dismissal, icon motion, skip, keyboard, reduced motion, rotation and layout.',
   );
 } finally {
   await browser.close();

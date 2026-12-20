@@ -30,7 +30,7 @@ function animateIntro(dialog) {
   return [wash, ...hands];
 }
 
-export function playEffect(showtimes) {
+export function playEffect() {
   const dialog = document.createElement('dialog');
   dialog.className = 'doom-effect';
   dialog.setAttribute('aria-label', 'Doomsday animation');
@@ -44,26 +44,19 @@ export function playEffect(showtimes) {
       <button type="button" class="icon-button" data-close autofocus aria-label="Close effect">${icon('x')}</button>
     </div>
     <h2 hidden class="doom-reveal"><span>DOOMSDAY</span> <small>IS HERE</small></h2>
-    <div class="doom-actions" hidden>
-      <button type="button" data-replay>Replay</button>
-      <a class="button" data-shows>Showtimes ${icon('arrow-right')}</a>
-    </div>
     <p class="sr-only" role="status"></p>`;
   const canvas = dialog.querySelector('canvas');
-  let draw;
   const reveal = dialog.querySelector('h2');
-  const actions = dialog.querySelector('.doom-actions');
   const skip = dialog.querySelector('[data-skip]');
   const close = dialog.querySelector('[data-close]');
-  const replay = dialog.querySelector('[data-replay]');
   const status = dialog.querySelector('[role=status]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  dialog.querySelector('[data-shows]').href = showtimes;
   document.body.append(dialog);
   icons(dialog);
   dialog.showModal();
 
   let tracks = [];
+  let draw;
   let dismissTimer, frame;
   function render() {
     if (!dialog.open || document.hidden || !tracks.length) return;
@@ -75,14 +68,13 @@ export function playEffect(showtimes) {
     for (const track of tracks) track.cancel();
     tracks = [];
   }
-  // Return to the poster automatically, but keep the actions available
-  // while someone is using them with a pointer or keyboard.
+  // Give the title a short hold before returning to the homepage.
   function cancelDismiss() {
     clearTimeout(dismissTimer);
   }
   function scheduleDismiss() {
     cancelDismiss();
-    if (!reveal.hidden && !document.hidden && !actions.matches(':focus-within, :hover')) {
+    if (dialog.open && !reveal.hidden && !document.hidden) {
       dismissTimer = setTimeout(() => dialog.close(), 2600);
     }
   }
@@ -92,20 +84,11 @@ export function playEffect(showtimes) {
     reveal.hidden = false;
     if (document.activeElement === skip) close.focus();
     skip.hidden = true;
-    actions.hidden = false;
     status.textContent = 'Doomsday is here';
     scheduleDismiss();
   }
   function play() {
-    cancelDismiss();
-    clearIntro();
-    close.focus();
-    dialog.classList.remove('doom-finished');
-    reveal.hidden = true;
-    actions.hidden = true;
-    skip.hidden = false;
-    replay.textContent = 'Replay';
-    draw ??= createCollision(canvas);
+    draw = createCollision(canvas);
     if (!draw) return finish();
     status.textContent = 'Four universes converge';
     tracks = animateIntro(dialog);
@@ -126,10 +109,6 @@ export function playEffect(showtimes) {
   }
   const events = new AbortController();
   const options = { signal: events.signal };
-  actions.addEventListener('focusin', cancelDismiss);
-  actions.addEventListener('focusout', scheduleDismiss);
-  actions.addEventListener('pointerenter', cancelDismiss);
-  actions.addEventListener('pointerleave', scheduleDismiss);
   window.addEventListener('pagehide', () => dialog.close(), options);
   document.addEventListener('visibilitychange', syncVisibility, options);
   reduce.addEventListener(
@@ -139,10 +118,8 @@ export function playEffect(showtimes) {
     },
     options,
   );
-  dialog.querySelector('[data-shows]').addEventListener('click', () => dialog.close());
   close.onclick = () => dialog.close();
   skip.onclick = finish;
-  replay.onclick = play;
   dialog.addEventListener(
     'close',
     () => {
@@ -153,9 +130,6 @@ export function playEffect(showtimes) {
     },
     { once: true },
   );
-  if (!dialog.animate || reduce.matches) {
-    replay.hidden = !dialog.animate;
-    replay.textContent = 'Play animation';
-    finish();
-  } else play();
+  if (!dialog.animate || reduce.matches) finish();
+  else play();
 }
