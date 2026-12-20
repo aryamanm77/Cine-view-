@@ -37,4 +37,4 @@ Official preview links and catalogue artwork URLs for each film are in `js/india
 
 ## Homepage Doomsday animation
 
-The supplied Google Search screenshots and the [Cosmic Marvel recording](https://x.com/cosmic_marvel/status/2113627054063436129) were visual references. CineView uses a generated comic-style gauntlet sprite, a drawn hooded launcher icon, and Canvas drawings of the Avengers, Fantastic Four, X-Men and Wakanda emblems with original collision effects. The former 3D mechanical hand is archived with its Blender source (`scripts/render-hands.py`).
+The supplied Google Search screenshots and the [Cosmic Marvel recording](https://x.com/cosmic_marvel/status/2113627054063436129) were visual references. CineView uses a generated steel gauntlet sprite, a drawn hooded launcher icon, and Canvas drawings of the Avengers, Fantastic Four, X-Men and Wakanda emblems with original collision effects. The former 3D mechanical hand is archived with its Blender source (`scripts/render-hands.py`).

@@ -9,7 +9,7 @@ const titleTime = impactTime + 1110;
 function animateIntro(dialog) {
   const wash = dialog
     .querySelector('.doom-wash')
-    .animate([{ opacity: 0 }, { opacity: 0.94, offset: 0.25 }, { opacity: 1 }], { duration, fill: 'both' });
+    .animate([{ opacity: 0 }, { opacity: 0.99, offset: 0.33 }, { opacity: 1 }], { duration, fill: 'both' });
   const hands = [...dialog.querySelectorAll('.doom-hand')].map((hand, i) => {
     const sign = i === 0 ? -1 : 1;
     return hand.animate(
@@ -27,12 +27,12 @@ function animateIntro(dialog) {
           easing: 'cubic-bezier(0.86, 0.03, 1, 0.75)',
         },
         {
-          transform: `translate(${sign * -23}%, -9%) rotate(${sign * -30}deg)`,
+          transform: `translate(${sign * -25}%, -16%) rotate(${sign * -31}deg)`,
           opacity: 1,
           offset: impactTime / duration,
         },
         {
-          transform: `translate(${sign * 8}%, 20%) rotate(${sign * -18}deg)`,
+          transform: `translate(${sign * -4}%, -2%) rotate(${sign * -22}deg)`,
           opacity: 0.8,
           offset: (impactTime + 210) / duration,
         },
