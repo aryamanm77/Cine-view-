@@ -6,44 +6,6 @@ import { createCollision, impactTime } from './doom-collision.js';
 const duration = 4370;
 const titleTime = impactTime + 1110;
 
-function animateIntro(dialog) {
-  const wash = dialog
-    .querySelector('.doom-wash')
-    .animate([{ opacity: 0 }, { opacity: 0.99, offset: 0.33 }, { opacity: 1 }], { duration, fill: 'both' });
-  const hands = [...dialog.querySelectorAll('.doom-hand')].map((hand, i) => {
-    const sign = i === 0 ? -1 : 1;
-    return hand.animate(
-      [
-        { transform: `translate(${sign * 48}%, 165%) rotate(${sign * -13}deg)`, opacity: 0 },
-        {
-          transform: `translate(${sign * 29}%, 18%) rotate(${sign * -16}deg)`,
-          opacity: 1,
-          offset: 1260 / duration,
-        },
-        {
-          transform: `translate(${sign * 27}%, 12%) rotate(${sign * -11}deg)`,
-          opacity: 1,
-          offset: 1770 / duration,
-          easing: 'cubic-bezier(0.86, 0.03, 1, 0.75)',
-        },
-        {
-          transform: `translate(${sign * -25}%, -16%) rotate(${sign * -31}deg)`,
-          opacity: 1,
-          offset: impactTime / duration,
-        },
-        {
-          transform: `translate(${sign * -4}%, -2%) rotate(${sign * -22}deg)`,
-          opacity: 0.8,
-          offset: (impactTime + 210) / duration,
-        },
-        { transform: `translate(${sign * 45}%, 120%) rotate(${sign * -8}deg)`, opacity: 0 },
-      ],
-      { duration, fill: 'both' },
-    );
-  });
-  return [wash, ...hands];
-}
-
 export function playEffect() {
   const dialog = document.createElement('dialog');
   dialog.className = 'doom-effect';
@@ -69,20 +31,21 @@ export function playEffect() {
   icons(dialog);
   dialog.showModal();
 
-  let tracks = [];
+  const handStage = dialog.querySelector('.doom-hands');
+  let timeline;
   let draw;
   let dismissTimer, frame;
   function render() {
-    if (!dialog.open || document.hidden || !tracks.length) return;
-    const time = Number(tracks[0].currentTime) || 0;
+    if (!dialog.open || document.hidden || !timeline) return;
+    const time = Number(timeline.currentTime) || 0;
     draw(time);
     if (time >= titleTime) showTitle();
     frame = requestAnimationFrame(render);
   }
   function clearIntro() {
     cancelAnimationFrame(frame);
-    for (const track of tracks) track.cancel();
-    tracks = [];
+    timeline?.cancel();
+    timeline = null;
   }
   // Give the title a short hold before returning to the homepage.
   function cancelDismiss() {
@@ -90,7 +53,7 @@ export function playEffect() {
   }
   function scheduleDismiss() {
     cancelDismiss();
-    if (dialog.open && !tracks.length && !reveal.hidden && !document.hidden) {
+    if (dialog.open && !timeline && !reveal.hidden && !document.hidden) {
       dismissTimer = setTimeout(() => dialog.close(), 2600);
     }
   }
@@ -108,23 +71,27 @@ export function playEffect() {
     scheduleDismiss();
   }
   function play() {
-    draw = createCollision(canvas);
+    draw = createCollision(canvas, handStage);
     if (!draw) return finish();
     status.textContent = 'Four universes converge';
-    tracks = animateIntro(dialog);
-    const lead = tracks[0];
-    lead.onfinish = () => {
-      if (tracks[0] === lead && dialog.open) finish();
+    const wash = dialog.querySelector('.doom-wash');
+    const animation = wash.animate([{ opacity: 0 }, { opacity: 0.99, offset: 0.33 }, { opacity: 1 }], {
+      duration,
+      fill: 'both',
+    });
+    timeline = animation;
+    animation.onfinish = () => {
+      if (timeline === animation && dialog.open) finish();
     };
     syncVisibility();
   }
   function syncVisibility() {
     cancelAnimationFrame(frame);
-    for (const track of tracks) {
-      if (document.hidden) track.pause();
-      else if (track.playState === 'paused') track.play();
+    if (document.hidden) timeline?.pause();
+    else if (timeline) {
+      if (timeline.playState === 'paused') timeline.play();
+      render();
     }
-    if (!document.hidden && tracks.length) render();
     scheduleDismiss();
   }
   const events = new AbortController();

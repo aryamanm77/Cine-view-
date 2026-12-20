@@ -34,23 +34,23 @@
 }
 .doom-hands {
   position: absolute;
-  top: calc(48% - 0.14 * var(--stage));
-  left: 50%;
-  width: var(--stage);
-  height: calc(0.66 * var(--stage));
-  transform: translateX(-50%);
+  inset: 0;
   pointer-events: none;
 }
 .doom-hand {
   position: absolute;
-  width: 53%;
-  height: 100%;
+  top: calc(48% - 0.165 * var(--stage));
+  width: calc(0.41 * var(--stage));
+  height: calc(0.615 * var(--stage));
+  opacity: 0;
 }
 .doom-hand:first-child {
-  left: 0;
+  left: calc(50% - 0.361 * var(--stage));
+  transform-origin: 88% 27%;
 }
 .doom-hand:last-child {
-  right: 0;
+  left: calc(50% - 0.049 * var(--stage));
+  transform-origin: 12% 27%;
 }
 .doom-hand::before {
   content: '';

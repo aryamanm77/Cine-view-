@@ -253,9 +253,36 @@ function dustSprite() {
   return sprite;
 }
 
-export function createCollision(canvas) {
+// Track the outer rims with the tips of the gauntlets. Both surfaces
+// use the same positions and impact clock, including on resize.
+function moveHands(hands, size, radius, positions, t, elapsed) {
+  const rise = ease((t - 0.37) / 1.36);
+  const squeeze = ease((t - 2.19) / (impact - 2.19));
+  const retreat = ease((elapsed - 0.17) / 1.1);
+  const recoil = (1 - Math.exp(-elapsed * 25)) * Math.exp(-elapsed * 4.2);
+
+  hands.forEach((hand, side) => {
+    const sign = side ? 1 : -1;
+    const upper = positions[side];
+    const lower = positions[side + 2];
+    const rim = Math.max(
+      sign * upper.x + radius * Math.cos(upper.yaw) * 0.73,
+      sign * lower.x + radius * Math.cos(lower.yaw) * 0.73,
+    );
+    const x = sign * size * (rim + (1 - rise) * 0.14 + 0.06 * recoil + 0.27 * retreat);
+    const midpoint = (upper.y + lower.y) * 0.5;
+    const y = size * (midpoint + 0.72 * (1 - rise) + 0.024 * (1 - squeeze) + 0.085 * recoil + 0.58 * retreat);
+    const angle = -sign * (13 + 15 * squeeze - 13 * recoil - 16 * retreat);
+    hand.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg)`;
+    hand.style.opacity = ease((t - 0.42) / 0.35) * (1 - retreat);
+  });
+}
+
+export function createCollision(canvas, handStage) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
+  const hands = [...handStage.children];
+  let stageSize;
   const worlds = Array.from({ length: 4 }, (_, index) => fracture(emblem(index), index));
   const dust = dustSprite();
   const clouds = Array.from({ length: 20 }, (_, i) => ({
@@ -319,22 +346,30 @@ export function createCollision(canvas) {
       canvas.height = ch;
     }
     const t = ms / 1000;
-    const unit = Math.min(w, h * 0.91, 680) * ratio;
+    const size = Math.min(w, h * 0.91, 680);
+    if (stageSize !== size) {
+      stageSize = size;
+      handStage.style.setProperty('--stage', `${size}px`);
+    }
+    const unit = size * ratio;
     ctx.setTransform(unit, 0, 0, unit, cw / 2, ch * 0.48);
     ctx.clearRect(-cw / unit, -ch / unit, (2 * cw) / unit, (2 * ch) / unit);
     const portraitSpread = 1.1 + 1.15 * clamp((h / w - 1) / 0.9);
     const radius = 0.113;
+    const contactTime = Math.min(t, impact);
+    const positions = worlds.map((_, index) => pose(contactTime, index, portraitSpread));
+    const elapsed = Math.max(0, t - impact);
+    moveHands(hands, size, radius, positions, contactTime, elapsed);
     if (t < impact) {
       const fade = ease((t - 0.16) / 0.52);
       const cracking = ease((t - 2.3) / 0.14);
       worlds.forEach((world, index) => {
-        const position = pose(t, index, portraitSpread);
+        const position = positions[index];
         halo(position.x, position.y, radius * 1.82, '#8cc474', fade * (0.19 + 0.33 * cracking));
         drawDisc(ctx, world, position, radius, fade, cracking);
       });
       if (cracking > 0) halo(0, 0, 0.2, '#c6eabd', cracking * 0.42);
     } else {
-      const elapsed = t - impact;
       const spread = 1 - Math.exp(-elapsed * 2.9);
       const surge = clamp(elapsed * 11) * Math.exp(-elapsed * 2.5);
       halo(0, 0, 0.33 + spread * 1.02, '#9ac98b', Math.exp(-elapsed * 2) * 0.68);
@@ -353,7 +388,7 @@ export function createCollision(canvas) {
         ctx.restore();
       }
       for (const [index, world] of worlds.entries()) {
-        const start = pose(impact, index, portraitSpread);
+        const start = positions[index];
         world.pieces.forEach(({ bitmap, angle }, order) => {
           const speed = 0.32 + order * 0.12;
           const drift = speed * (1 - Math.exp(-elapsed * 2.4));
