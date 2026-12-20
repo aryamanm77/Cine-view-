@@ -106,7 +106,7 @@ export async function detectCity() {
   });
   if (!response.ok) throw new Error('City lookup unavailable. Please choose your city.');
   const data = await response.json();
-  if (data.countryCode !== 'IN') throw new Error('CineView covers India. Choose an Indian city below.');
+  if (data.countryCode !== 'IN') throw new Error('Cine covers India. Choose an Indian city below.');
   const city = normalizeCity(data.city || data.locality);
   if (!city) throw new Error('We couldn’t identify your city. Select it below.');
   return city;

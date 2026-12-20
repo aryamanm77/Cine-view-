@@ -23,7 +23,7 @@ const mediaLabel = clip?.kind ?? (clip?.file ? 'Teaser' : 'Trailer');
 const requestedDay = new URLSearchParams(location.search).get('date');
 let day = dates().includes(requestedDay) ? requestedDay : dates()[0];
 chrome('movies');
-document.title = `${film.title} | CineView`;
+document.title = `${film.title} | Cine`;
 document.querySelector('#main').innerHTML = `
   <section class="film-hero">
     <img class="film-backdrop" src="${cover(film, true)}" alt="">

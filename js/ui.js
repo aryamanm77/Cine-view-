@@ -157,7 +157,7 @@ export const esc = (value) =>
       })[character],
   );
 
-const logo = `<a class="brand" href="./index.html" aria-label="CineView home"><img src="${mark}" alt=""><span>Cine<b>View</b></span></a>`;
+const logo = `<a class="brand" href="./index.html" aria-label="Cine home"><img src="${mark}" alt=""><span>Cine</span></a>`;
 export function chrome(active = '') {
   const page = document.body.dataset.page;
   if (page === 'ticket') active = 'ticket';
@@ -205,7 +205,7 @@ function cityPicker() {
   modal.innerHTML = `<div class="city-head"><h2 id="city-title">Choose your city</h2><button type="button" aria-label="Close city picker" class="icon-button">${icon('x')}</button></div>
  <form class="city-search"><label class="search-control">${icon('search')}<input id="city-query" type="search" aria-label="Search Indian cities" placeholder="Search Indian cities" autocomplete="off" maxlength="56"></label></form>
  <button type="button" id="detect-city">${icon('map-pin')} Use my location</button>
- <p class="city-privacy">With permission, BigDataCloud uses your approximate coordinates to find your city. CineView saves only the city name.</p>
+ <p class="city-privacy">With permission, BigDataCloud uses your approximate coordinates to find your city. Cine saves only the city name.</p>
  <div role="status" id="location-status"></div>
  <h3>Popular cities</h3><div class="city-grid"></div><div class="city-list"></div>`;
   document.body.append(modal);
@@ -269,7 +269,7 @@ function cityPicker() {
       if (current === attempt && modal.open) choose(result);
     } catch (error) {
       if (current === attempt)
-        status.textContent = /^(Location|Could not|City lookup|CineView|We couldn)/.test(error.message)
+        status.textContent = /^(Location|Could not|City lookup|Cine|We couldn)/.test(error.message)
           ? error.message
           : 'Location lookup failed. Search for your city below.';
     } finally {

@@ -111,7 +111,7 @@ form?.addEventListener('submit', async (event) => {
     if (submit.disabled) return;
     feedback.textContent =
       error.name === 'QuotaExceededError' || error.name === 'SecurityError'
-        ? 'CineView could not save the ticket in this browser. Check that site storage is available.'
+        ? 'Cine could not save the ticket in this browser. Check that site storage is available.'
         : error.message;
   }
 });

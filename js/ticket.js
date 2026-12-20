@@ -76,7 +76,7 @@ async function renderTicket(item) {
     window.addEventListener('pagehide', (event) => {
       if (!event.persisted) URL.revokeObjectURL(link.href);
     });
-    link.download = 'CineView-' + item.id + '.ics';
+    link.download = 'Cine-' + item.id + '.ics';
     link.className = 'button button-outline';
     link.innerHTML = icon('calendar-days') + ' Add to calendar';
     document.querySelector('.ticket-actions').append(link);
@@ -160,7 +160,7 @@ function saveTicket(item, qr) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `CineView-${item.id}.png`;
+    link.download = `Cine-${item.id}.png`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, 'image/png');

@@ -19,7 +19,7 @@ if (show.film.status !== 'now') {
 function mount() {
   const clip = clipFor(show.film);
 
-  document.title = `Choose seats for ${show.film.title} | CineView`;
+  document.title = `Choose seats for ${show.film.title} | Cine`;
   main.innerHTML = `
   <div class="shell booking-shell" id="viewer">
     <header class="booking-top">
@@ -811,7 +811,7 @@ function mount() {
       help.removeAttribute('open');
     })
     .catch((error) => {
-      console.warn('CineView 3D initialization:', error.message);
+      console.warn('Cine 3D initialization:', error.message);
       fallback('3D is unavailable in this browser. You can still choose by seat number.');
     });
 }

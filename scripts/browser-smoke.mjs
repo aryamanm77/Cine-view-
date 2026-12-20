@@ -130,7 +130,7 @@ try {
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download ticket' }).click();
   const download = await downloadPromise;
-  assert.match(download.suggestedFilename(), /^CineView-CV-.*\.png$/);
+  assert.match(download.suggestedFilename(), /^Cine-CV-.*\.png$/);
   if (screenshots) await download.saveAs(`${screenshots}/downloaded-ticket.png`);
   const calendarPromise = page.waitForEvent('download');
   await page.getByRole('link', { name: 'Add to calendar' }).click();

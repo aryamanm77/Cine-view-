@@ -1,6 +1,6 @@
-# CineView
+# Cine
 
-CineView is a vanilla JavaScript cinema booking demo featuring a curated Indian film catalogue and city-specific demo showtimes. Its WebGL auditorium contains 168 interactive seats across 12 raked rows. Compare the view from available seats before adding them. You can also revisit any selected seat with its Preview button. The same scene powers the overview, overhead and seated views. Supported trailer players are projected onto the screen at the correct depth and angle while the camera moves.
+Cine is a vanilla JavaScript cinema booking demo featuring a curated Indian film catalogue and city-specific demo showtimes. Its WebGL auditorium contains 168 interactive seats across 12 raked rows. Compare the view from available seats before adding them. You can also revisit any selected seat with its Preview button. The same scene powers the overview, overhead and seated views. Supported trailer players are projected onto the screen at the correct depth and angle while the camera moves.
 
 ## Save a film or book seats together
 

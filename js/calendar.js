@@ -36,7 +36,7 @@ export function ticketCalendar(ticket, minutes) {
   ];
   if (Number.isInteger(minutes) && minutes > 0) lines.push('DURATION:PT' + minutes + 'M');
   lines.push(
-    'SUMMARY:' + escapeText(ticket.film + ' (CineView demo)'),
+    'SUMMARY:' + escapeText(ticket.film + ' (Cine demo)'),
     'LOCATION:' + escapeText(ticket.theatre + ' · ' + ticket.room),
     'DESCRIPTION:' + escapeText('Demo only. No cinema admission. Seats ' + ticket.seats.join(', ')),
     'CLASS:PRIVATE',

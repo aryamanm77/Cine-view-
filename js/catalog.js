@@ -161,7 +161,7 @@ function renderFilms() {
   document.querySelector('#open-marvel').hidden = status !== 'now' || Boolean(search);
   document.querySelector('#marvel-series').hidden = !marvel;
   if (!home) {
-    const title = marvel ? 'Marvel Collection | CineView' : 'Movies | CineView';
+    const title = marvel ? 'Marvel Collection | Cine' : 'Movies | Cine';
     if (document.title !== title) document.title = title;
   }
   if (marvel) {
