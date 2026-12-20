@@ -46,11 +46,11 @@
 }
 .doom-hand:first-child {
   left: calc(50% - 0.526 * var(--stage));
-  transform-origin: 64% 94%;
+  transform-origin: 64% 100%;
 }
 .doom-hand:last-child {
   left: 50%;
-  transform-origin: 36% 94%;
+  transform-origin: 36% 100%;
 }
 .doom-hand::before {
   content: '';

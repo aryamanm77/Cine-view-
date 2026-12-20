@@ -243,9 +243,11 @@ function moveHands(hands, size, t, contactTime, elapsed) {
   hands.forEach((hand, side) => {
     const sign = side ? 1 : -1;
     const x = sign * size * (0.064 - 0.031 * squeeze + 0.04 * (1 - rise) + 0.05 * recoil);
-    const y = size * (0.77 * (1 - rise) - 0.036 * squeeze - 0.15 * lift + 0.04 * recoil + 0.83 * retreat);
+    const y = size * (0.77 * (1 - rise) + 0.04 * recoil + 0.83 * retreat);
+    // Extend upward from the wrist so a lift cannot expose the base of the sprite.
+    const stretch = 1 + (0.15 * lift + 0.036 * squeeze) / 0.79;
     const angle = -sign * (5 * squeeze - 6 * recoil);
-    hand.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg)`;
+    hand.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}deg) scaleY(${stretch})`;
     hand.style.opacity = ease((t - 0.42) / 0.35) * (1 - retreat);
   });
 }
