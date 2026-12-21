@@ -54,6 +54,14 @@ function mount() {
           <div class="canvas-loading" id="canvas-loading"><span id="loading-spinner" aria-hidden="true">${icon('armchair')}</span><progress id="load-bar" aria-label="Loading auditorium"></progress><p id="progress" role="status">Loading auditorium…</p><button id="choose-seat-number" type="button">Choose by seat number</button><div id="fallback-fields"></div></div>
           <div id="sightline" hidden><span></span><span></span></div>
           <div id="hover-seat" class="seat-tooltip" aria-hidden="true" hidden></div>
+          <div id="inspect" role="group" aria-label="Seat actions" hidden>
+            <button id="prev-seat" aria-label="Previous seat">${icon('chevron-left')}</button>
+            <div id="inspection" aria-live="polite"></div>
+            <button id="next-seat" aria-label="Next seat">${icon('chevron-right')}</button>
+            <button id="try-seat" type="button">${icon('eye')} <span>Preview</span></button>
+            <button id="accept-seat" type="button"></button>
+            <button id="dismiss-seat" aria-label="Cancel seat inspection">${icon('x')}</button>
+          </div>
         </div>
         <div class="viewer-actions">
           <div id="controls-overlay" hidden>
@@ -89,14 +97,6 @@ function mount() {
               `<button data-tier="${name}" style="--tier:${tier.color}" aria-label="Choose ${name} seat, rows ${tier.rows}, ${money(tier.price)}">${icon('armchair')}<span>${name}<small>${tier.rows} <i>·</i> <b>${money(tier.price)}</b></small></span>${icon('chevron-right')}</button>`,
           )
           .join('')}</div>
-        <div id="inspect" hidden>
-          <button id="prev-seat" aria-label="Previous seat">${icon('chevron-left')}</button>
-          <div id="inspection" aria-live="polite"></div>
-          <button id="next-seat" aria-label="Next seat">${icon('chevron-right')}</button>
-          <button id="try-seat" type="button">${icon('eye')} <span>Preview</span></button>
-          <button id="accept-seat"></button>
-          <button id="dismiss-seat" aria-label="Cancel seat inspection">${icon('x')}</button>
-        </div>
         <div id="trial" hidden>
           <div><strong id="trial-name"></strong><small>Preview only</small></div>
           <button type="button" id="add-preview"></button>
@@ -385,11 +385,12 @@ function mount() {
     if (!seat) return;
     const state = chosen.has(seat.id) ? 'selected' : status.get(seat.id);
     $('inspection').innerHTML =
-      `<strong>${seat.id}</strong><small>${seat.tier} · ${money(seat.price)}</small>`;
+      `<strong>${seat.id}</strong><small><span>${seat.tier}</span><span>${money(seat.price)}</span></small>`;
     $('inspection').style.setProperty('--tier', tiers[seat.tier].color);
     $('prev-seat').disabled = !seat.col;
     $('next-seat').disabled = seat.col === seatRows[seat.row].length - 1;
     const selected = state === 'selected';
+    $('inspect').dataset.state = state;
     const previewButton = $('try-seat');
     previewButton.hidden = status.get(seat.id) !== 'available';
     previewButton.querySelector('span').textContent = selected ? `Preview ${seat.id}` : 'Preview';

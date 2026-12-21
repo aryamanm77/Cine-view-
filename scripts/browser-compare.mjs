@@ -189,6 +189,33 @@ try {
     }
   }
   assert.ok(tried, 'Inspect a seat from the live overhead view');
+  await get('#return-view').tap();
+  await page.setViewportSize({ width: 393, height: 768 });
+  await get('[data-mode=overview]').tap();
+  await page.waitForFunction(() => document.querySelector('canvas')?.getAttribute('aria-busy') === 'false');
+  let tapped;
+  for (const [x, y] of [[0.44, 0.68], [0.5, 0.7], [0.45, 0.63], [0.53, 0.6], [0.45, 0.57], [0.4, 0.65], [0.51, 0.8]]) {
+    const { width, height } = await canvas.boundingBox();
+    await canvas.tap({ position: { x: width * x, y: height * y } });
+    if (await get('#accept-seat').isVisible() && await get('#accept-seat').isEnabled()) {
+      tapped = await get('#inspection strong').innerText();
+      break;
+    }
+  }
+  assert.ok(tapped, 'Pick an available chair by tapping the 3D perspective view');
+  const inStage = () => get('#inspect').evaluate((panel) => {
+    const bounds = panel.getBoundingClientRect();
+    const stage = document.querySelector('#viewport').getBoundingClientRect();
+    return bounds.width > 0 && bounds.height > 0 && bounds.top >= stage.top && bounds.bottom <= stage.bottom;
+  });
+  assert.ok(await inStage(), 'Add is visible inside the 3D viewer');
+  await shot('mobile-3d-add');
+  await get('#accept-seat').tap();
+  assert.ok(await inStage(), 'Preview stays inside the 3D viewer after adding');
+  assert.equal(await get('#try-seat').innerText(), 'Preview ' + tapped);
+  await shot('mobile-3d-preview');
+  await get('#try-seat').tap();
+  assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + tapped);
   assert.deepEqual(errors, []);
   console.log(
     'Passed selected and unselected previews from the finder, cart and live view, plus comparison, totals and toolbar fit.',
