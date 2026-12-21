@@ -260,7 +260,8 @@ function mount() {
           .map(({ id }) => {
             const state = chosen.has(id) ? 'selected' : status.get(id);
             const label = state === 'available' ? id : `${id} · ${state}`;
-            return `<option value="${id}" ${state === 'available' ? '' : 'disabled'}>${label}</option>`;
+            const selectable = status.get(id) === 'available';
+            return `<option value="${id}" ${selectable ? '' : 'disabled'}>${label}</option>`;
           })
           .join('');
         return `<optgroup label="${name} · Rows ${tier.rows} · ${money(tier.price)}">${items}</optgroup>`;
@@ -291,8 +292,10 @@ function mount() {
   }
   seatRow.addEventListener('change', updateSeatOptions);
   function updateAddButton() {
-    $('add-seat').disabled = !seatNumber.value || seatNumber.selectedOptions[0]?.disabled;
-    $('finder-preview').hidden = !engine || unsupported || $('add-seat').disabled;
+    const id = seatNumber.value;
+    const available = status.get(id) === 'available';
+    $('add-seat').disabled = !available || chosen.has(id);
+    $('finder-preview').hidden = !engine || unsupported || !available;
     if (!$('finder-preview').hidden)
       $('finder-preview').querySelector('span').textContent = 'Preview seat ' + seatNumber.value;
   }
@@ -326,7 +329,10 @@ function mount() {
       return;
     }
     if (chosen.has(id)) remove(id);
-    else select(seatById.get(id));
+    else {
+      if (engine && !unsupported) seatNumber.value = id;
+      select(seatById.get(id));
+    }
     $('row-shortcuts').querySelector(`[data-quick="${id}"]`)?.focus({ preventScroll: true });
   };
   seatNumber.addEventListener('change', updateAddButton);
@@ -334,7 +340,7 @@ function mount() {
     event.preventDefault();
     const seat = seatById.get(seatNumber.value);
     if ($('single-seats').hidden || !seat || $('add-seat').disabled) return;
-    seatNumber.value = '';
+    if (!engine || unsupported) seatNumber.value = '';
     select(seat);
 
     seatNumber.focus({ preventScroll: true });
@@ -383,12 +389,13 @@ function mount() {
     $('inspection').style.setProperty('--tier', tiers[seat.tier].color);
     $('prev-seat').disabled = !seat.col;
     $('next-seat').disabled = seat.col === seatRows[seat.row].length - 1;
-    $('try-seat').hidden = state !== 'available';
-    $('try-seat').setAttribute('aria-label', 'Preview seat ' + seat.id + ' before adding');
+    const selected = state === 'selected';
+    $('try-seat').hidden = status.get(seat.id) !== 'available';
+    $('try-seat').setAttribute('aria-label', `Preview seat ${seat.id}${selected ? '' : ' before adding'}`);
     const action = $('accept-seat');
-    action.textContent =
-      state === 'selected' ? `Preview ${seat.id}` : state === 'available' ? `Add ${seat.id}` : state;
-    action.disabled = state !== 'available' && state !== 'selected';
+    action.hidden = selected;
+    action.textContent = state === 'available' ? `Add ${seat.id}` : state;
+    action.disabled = state !== 'available';
   }
   $('prev-seat').onclick = () => inspect(seatRows[candidate.row][candidate.col - 1]);
   $('next-seat').onclick = () => inspect(seatRows[candidate.row][candidate.col + 1]);
@@ -397,9 +404,7 @@ function mount() {
   };
   $('dismiss-seat').onclick = () => inspect(null);
   $('accept-seat').onclick = () => {
-    if (!candidate) return;
-    if (chosen.has(candidate.id)) preview(candidate);
-    else select(candidate);
+    if (candidate) select(candidate);
   };
   // The camera may inspect a seat without changing the persisted draft.
   // Walk within its row, skipping unavailable seats in either direction.

@@ -51,6 +51,7 @@ try {
   const quickId = await quick.getAttribute('data-quick');
   await quick.tap();
   assert.equal(await get('#seat-count').innerText(), '1');
+  assert.equal(await get('#finder-preview').innerText(), 'Preview seat ' + quickId);
   await get('[data-quick="' + quickId + '"]').tap();
   assert.equal(await get('#seat-count').innerText(), '0');
   await get('[data-intent=preview]').tap();
@@ -94,6 +95,25 @@ try {
   await get('#compare-prev').tap();
   assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + ids[3]);
   await shot('cart');
+  await get('#return-view').tap();
+  await get('#find-seat').tap();
+  await get('#seat-row').selectOption('F');
+  await get('#seat-number').selectOption(ids[3]);
+  await get('#add-seat').tap();
+  assert.equal(await get('#seat-number').inputValue(), ids[3]);
+  assert.ok(await get('#add-seat').isDisabled());
+  assert.equal(await get('#finder-preview').innerText(), 'Preview seat ' + ids[3]);
+  const selectedDraft = await page.evaluate(() => sessionStorage.getItem('cineview.draft.v1'));
+  await shot('finder-selected');
+  await get('#finder-preview').tap();
+  assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + ids[3]);
+  assert.ok(await get('#trial').isHidden());
+  assert.equal(await get('#total').textContent(), '₹780');
+  await get('[data-preview="' + ids[4] + '"]').tap();
+  assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + ids[4]);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('cineview.draft.v1')), selectedDraft);
+  await get('[data-remove="' + ids[3] + '"]').tap();
+  await get('#compare-prev').tap();
   for (const [width, height] of [
     [320, 568],
     [375, 812],
@@ -135,7 +155,8 @@ try {
   let tried = false;
   for (const x of [0.45, 0.49, 0.51, 0.54, 0.56, 0.42, 0.58, 0.38]) {
     const size = await canvas.boundingBox();
-    await canvas.click({ position: { x: Math.round(x * size.width), y: Math.round(0.49 * size.height) } });
+    const position = { x: Math.round(x * size.width), y: Math.round(0.49 * size.height) };
+    await canvas.click({ position });
     if (await get('#try-seat').isVisible()) {
       const id = await get('#inspection strong').innerText();
       await get('#try-seat').click();
@@ -143,6 +164,17 @@ try {
       assert.equal(await get('#seat-count').textContent(), '2');
       await get('#return-view').click();
       assert.equal(await get('[data-mode=overhead]').getAttribute('aria-pressed'), 'true');
+      await canvas.click({ position });
+      assert.equal(await get('#inspection strong').innerText(), id);
+      if (await get('#accept-seat').isVisible()) {
+        await get('#accept-seat').click();
+        await canvas.click({ position });
+        assert.equal(await get('#inspection strong').innerText(), id);
+      }
+      assert.ok(await get('#accept-seat').isHidden());
+      assert.equal(await get('#try-seat').getAttribute('aria-label'), 'Preview seat ' + id);
+      await get('#try-seat').click();
+      assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + id);
       tried = true;
       break;
     }
@@ -150,7 +182,7 @@ try {
   assert.ok(tried, 'Inspect a seat from the live overhead view');
   assert.deepEqual(errors, []);
   console.log(
-    'Passed unselected preview, directional comparison, keyboard, explicit add, totals, overhead return and toolbar fit.',
+    'Passed selected and unselected previews from the finder, cart and live view, plus comparison, totals and toolbar fit.',
   );
 } finally {
   await browser.close();
