@@ -2615,16 +2615,16 @@ body:has(dialog[open]) {
   transform: translateX(-50%);
   display: grid;
   place-items: center;
-  width: 54px;
-  height: 54px;
+  width: 72px;
+  height: 72px;
   padding: 0;
   border: 0;
   background: transparent;
 }
 #play-effect img {
   display: block;
-  width: 54px;
-  height: 54px;
+  width: 100%;
+  height: 100%;
   filter: drop-shadow(0 2px 5px #000b);
 }
 #play-effect:is(:hover, :focus-visible) img {
