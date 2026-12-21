@@ -261,7 +261,7 @@ export async function createTheatre({
   );
 
   try {
-    layout = await buildAuditorium(scene, film, onProgress, invalidate, !profiles[auto].shadow);
+    layout = await buildAuditorium(scene, onProgress, invalidate, !profiles[auto].shadow);
     projection = cinemaProjection({ holder, film, screen: layout.screen, invalidate, report: onTrailer });
     pointer = seatInteraction(canvas, controller, layout.targets, labels.pinAt, onSelect, onHover);
     applyQuality('Auto');

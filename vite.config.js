@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import doomsdayTrailer from './api/doomsday-trailer.js';
 
 const pages = ['index', 'movies', 'movie-details', 'booking', 'checkout', 'ticket'];
 
@@ -14,8 +15,17 @@ const notices = {
   'licenses/QRCode-MIT.txt': 'node_modules/qrcode/license',
 };
 
+function mountTrailerApi(server) {
+  server.middlewares.use('/api/doomsday-trailer', doomsdayTrailer);
+}
+
 export default defineConfig({
   plugins: [
+    {
+      name: 'local-trailer-api',
+      configureServer: mountTrailerApi,
+      configurePreviewServer: mountTrailerApi,
+    },
     {
       name: 'asset-license-notices',
       apply: 'build',

@@ -15,65 +15,41 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
   let running = false;
   let state = 'off';
   let muted = true;
-  let element;
-  let nativeVideo, videoCallback;
-  const events = new AbortController();
-  let mediaMaterial;
-  let mediaScene;
-  let css;
-  let host;
-  let connectTimer;
-  let startTimer;
+  let element, connectTimer, startTimer, revealTimer;
+  let css, host, mediaScene, embeddedMaterial;
+  let nativeVideo, nativeMaterial, videoCallback;
+  let nativeAttempt;
 
-  if (clip.file) {
+  if (clip.file || clip.projectionSource) {
     nativeVideo = document.createElement('video');
+    if (clip.projectionSource) nativeVideo.crossOrigin = 'anonymous';
     nativeVideo.muted = true;
     nativeVideo.defaultMuted = true;
     nativeVideo.playsInline = true;
     nativeVideo.loop = true;
     nativeVideo.preload = 'none';
-    nativeVideo.src = clip.file;
     const texture = new T.VideoTexture(nativeVideo);
     texture.colorSpace = T.SRGBColorSpace;
-    mediaMaterial = new T.MeshBasicMaterial({ map: texture });
-    nativeVideo.addEventListener(
-      'loadedmetadata',
-      () => {
-        const aspect = nativeVideo.videoWidth / nativeVideo.videoHeight;
-        texture.repeat.y = Math.min(1, aspect / scopedRatio);
-        texture.offset.y = (1 - texture.repeat.y) / 2;
-      },
-      { signal: events.signal },
-    );
-    nativeVideo.addEventListener('error', fail, { signal: events.signal });
+    nativeMaterial = new T.MeshBasicMaterial({ map: texture });
+    nativeVideo.onloadedmetadata = () => {
+      const aspect = nativeVideo.videoWidth / nativeVideo.videoHeight;
+      texture.repeat.y = Math.min(1, aspect / scopedRatio);
+      texture.offset.y = (1 - texture.repeat.y) / 2;
+    };
+    nativeVideo.onplaying = () => {
+      if (nativeAttempt) showVideo(nativeMaterial);
+    };
+    nativeVideo.onwaiting = () => {
+      if (nativeAttempt && state === 'playing') waitForFrame();
+    };
+    nativeVideo.onerror = () => {
+      if (nativeAttempt) nativeFailed();
+    };
     const nextFrame = () => {
       if (!nativeVideo.paused) invalidate();
       videoCallback = nativeVideo.requestVideoFrameCallback?.(nextFrame);
     };
     videoCallback = nativeVideo.requestVideoFrameCallback?.(nextFrame);
-  } else {
-    // Write transparent black at the screen's own depth. The iframe stays on
-    // the publisher's origin and the theatre still occludes it in the usual way.
-    mediaMaterial = new T.MeshBasicMaterial({
-      color: 0x000000,
-      opacity: 0,
-      blending: T.NoBlending,
-      toneMapped: false,
-    });
-    css = new CSS3DRenderer();
-    css.domElement.className = 'projection-layer';
-    css.domElement.setAttribute('aria-hidden', 'true');
-    holder.prepend(css.domElement);
-    mediaScene = new T.Scene();
-    host = document.createElement('div');
-    host.className = 'projection-surface';
-    host.style.width = '960px';
-    host.style.height = `${960 / scopedRatio}px`;
-    const panel = new CSS3DObject(host);
-    panel.position.copy(screen.position);
-    panel.scale.setScalar(scope.width / 960);
-    mediaScene.add(panel);
-    window.addEventListener('message', handlePlayer);
   }
 
   function updateState(next) {
@@ -81,11 +57,20 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
     report({ allowed, state, muted });
   }
 
-  function showVideo() {
+  function waitForFrame() {
+    screen.material = still;
+    clearTimeout(revealTimer);
+    clearTimeout(startTimer);
+    startTimer = setTimeout(nativeAttempt ? nativeFailed : fail, 14000);
+    updateState('loading');
+    invalidate();
+  }
+
+  function showVideo(material) {
     if (!running || state === 'playing') return;
     clearTimeout(startTimer);
     clearInterval(connectTimer);
-    screen.material = mediaMaterial;
+    screen.material = material;
     updateState('playing');
     invalidate();
   }
@@ -95,6 +80,84 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
     allowed = false;
     sync();
     updateState('unavailable');
+  }
+
+  function stopNative() {
+    nativeAttempt?.abort();
+    nativeAttempt = null;
+    if (!nativeVideo) return;
+    nativeVideo.pause();
+    nativeVideo.muted = true;
+    if (clip.projectionSource && nativeVideo.hasAttribute('src')) {
+      nativeVideo.removeAttribute('src');
+      nativeVideo.load();
+    }
+  }
+
+  function nativeFailed() {
+    clearTimeout(startTimer);
+    stopNative();
+    muted = true;
+    if (clip.youtube) {
+      startEmbed();
+      waitForFrame();
+    } else fail();
+  }
+
+  async function startNative() {
+    const attempt = new AbortController();
+    nativeAttempt = attempt;
+    try {
+      let src = clip.file;
+      if (clip.projectionSource) {
+        const response = await fetch(clip.projectionSource, { signal: attempt.signal });
+        if (!response.ok) throw new Error('Official trailer unavailable');
+        ({ url: src } = await response.json());
+        const published = new URL(src);
+        if (published.origin !== 'https://mh-kaltura.akamaized.net' || !published.pathname.endsWith('/a.mp4'))
+          throw new Error('Unexpected trailer source');
+      }
+      if (attempt.signal.aborted) return;
+      if (nativeVideo.getAttribute('src') !== src) nativeVideo.src = src;
+      await nativeVideo.play();
+    } catch {
+      if (!attempt.signal.aborted) nativeFailed();
+    }
+  }
+
+  function startEmbed() {
+    if (!css) {
+      // The whole player is revealed at the screen's depth once it has
+      // started. No controls or pixels inside the publisher's frame are altered.
+      embeddedMaterial = new T.MeshBasicMaterial({
+        color: 0x000000,
+        opacity: 0,
+        blending: T.NoBlending,
+        toneMapped: false,
+      });
+      css = new CSS3DRenderer();
+      css.domElement.className = 'projection-layer';
+      css.domElement.setAttribute('aria-hidden', 'true');
+      holder.prepend(css.domElement);
+      css.setSize(holder.clientWidth, holder.clientHeight);
+      mediaScene = new T.Scene();
+      host = document.createElement('div');
+      host.className = 'projection-surface';
+      host.style.width = '960px';
+      host.style.height = `${960 / scopedRatio}px`;
+      const panel = new CSS3DObject(host);
+      panel.position.copy(screen.position);
+      panel.scale.setScalar(scope.width / 960);
+      mediaScene.add(panel);
+      window.addEventListener('message', handlePlayer);
+    }
+    const iframe = trailerFrame(film.title);
+    element = iframe;
+    iframe.tabIndex = -1;
+    iframe.src = embedUrl(clip, { projected: true });
+    iframe.addEventListener('load', subscribe, { once: true });
+    host.replaceChildren(iframe);
+    connectTimer = setInterval(subscribe, 650);
   }
 
   function send(message) {
@@ -112,7 +175,8 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
   }
 
   function handlePlayer(event) {
-    if (!running || event.origin !== playerOrigin || event.source !== element?.contentWindow) return;
+    if (!running || !element || event.origin !== playerOrigin || event.source !== element.contentWindow)
+      return;
     let message;
     try {
       message = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
@@ -120,8 +184,6 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
       return;
     }
     if (!message || typeof message !== 'object') return;
-
-    // The iframe sends the same player events to its parent as the IFrame API.
     if (message.event === 'onError' || message.event === 'onAutoplayBlocked') {
       fail();
       return;
@@ -132,7 +194,20 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
       muted = playerMuted;
       updateState(state);
     }
-    if (message.event === 'onStateChange' ? message.info === 1 : message.info?.playerState === 1) showVideo();
+    const playerState = message.event === 'onStateChange' ? message.info : message.info?.playerState;
+    if (playerState === 1 && state !== 'playing' && !revealTimer) {
+      // The embedded player can briefly show a startup overlay after PLAYING.
+      // Give it time to dismiss its own overlay before projecting the frame.
+      clearTimeout(startTimer);
+      revealTimer = setTimeout(() => {
+        revealTimer = null;
+        showVideo(embeddedMaterial);
+      }, 2400);
+    } else if ([0, 2, 3].includes(playerState) && (revealTimer || state === 'playing')) {
+      clearTimeout(revealTimer);
+      revealTimer = null;
+      waitForFrame();
+    }
   }
 
   function sync() {
@@ -140,24 +215,15 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
     if (play === running) return;
     running = play;
     if (running) {
-      updateState('loading');
-      if (nativeVideo) {
-        nativeVideo.play().then(showVideo).catch(fail);
-      } else {
-        const iframe = trailerFrame(film.title);
-        element = iframe;
-        iframe.tabIndex = -1;
-        iframe.src = embedUrl(clip, { projected: true });
-        iframe.addEventListener('load', subscribe, { once: true });
-        host.replaceChildren(iframe);
-        connectTimer = setInterval(subscribe, 650);
-      }
-      startTimer = setTimeout(fail, 14000);
+      if (nativeVideo) startNative();
+      else startEmbed();
+      waitForFrame();
     } else {
       clearTimeout(startTimer);
+      clearTimeout(revealTimer);
+      revealTimer = null;
       clearInterval(connectTimer);
-      nativeVideo?.pause();
-      if (nativeVideo) nativeVideo.muted = true;
+      stopNative();
       muted = true;
       host?.replaceChildren();
       element = null;
@@ -186,7 +252,7 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
       return allowed;
     },
     toggleSound() {
-      if (nativeVideo && state === 'playing') {
+      if (nativeAttempt && state === 'playing') {
         nativeVideo.muted = muted = !muted;
         updateState(state);
         return;
@@ -200,27 +266,34 @@ export function cinemaProjection({ holder, film, screen, invalidate, report }) {
       css?.setSize(width, height);
     },
     render(camera) {
-      if (running && css) css.render(mediaScene, camera);
+      if (running && css && element) css.render(mediaScene, camera);
     },
     get embedded() {
-      return Boolean(css && screen.material === mediaMaterial);
+      return Boolean(embeddedMaterial && screen.material === embeddedMaterial);
     },
     get needsFrames() {
-      return Boolean(nativeVideo && !nativeVideo.requestVideoFrameCallback && state === 'playing');
+      return Boolean(nativeAttempt && !nativeVideo.requestVideoFrameCallback && state === 'playing');
     },
     dispose() {
       available = false;
       sync();
-      events.abort();
       if (videoCallback !== undefined) nativeVideo.cancelVideoFrameCallback(videoCallback);
       observer.disconnect();
       document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('message', handlePlayer);
       css?.domElement.remove();
-      nativeVideo?.removeAttribute('src');
-      nativeVideo?.load();
-      mediaMaterial.map?.dispose();
-      mediaMaterial.dispose();
+      if (nativeVideo) {
+        nativeVideo.onplaying =
+          nativeVideo.onwaiting =
+          nativeVideo.onerror =
+          nativeVideo.onloadedmetadata =
+            null;
+        nativeVideo.removeAttribute('src');
+        nativeVideo.load();
+      }
+      nativeMaterial?.map.dispose();
+      nativeMaterial?.dispose();
+      embeddedMaterial?.dispose();
     },
   };
 }

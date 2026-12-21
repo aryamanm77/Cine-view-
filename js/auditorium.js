@@ -6,7 +6,7 @@ import { numberPlates, tintPanel } from './house-details.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import seatModel from '../assets/models/cinema-seat.glb?url';
 import lightSeatModel from '../assets/models/cinema-seat-light.glb?url';
-import { filmArtwork, tiers } from './data.js';
+import { tiers } from './data.js';
 import { aisles, room, seatRows, seats } from './seats.js';
 
 const textureUrls = import.meta.glob('../assets/textures/*.webp', {
@@ -24,7 +24,7 @@ function canvasTexture(width, height, draw) {
   return texture;
 }
 
-export async function buildAuditorium(scene, film, progress, invalidate, deferDetail = false) {
+export async function buildAuditorium(scene, progress, invalidate, deferDetail = false) {
   let closed = false;
   const loader = new T.TextureLoader();
   const gltfLoader = new GLTFLoader();
@@ -348,50 +348,11 @@ export async function buildAuditorium(scene, film, progress, invalidate, deferDe
     (ceiling ? roof : scene).add(mesh);
   }
 
-  const screenImage = canvasTexture(1200, 500, (pen) => {
-    const field = pen.createRadialGradient(600, 225, 30, 600, 250, 630);
-    field.addColorStop(0, '#483326');
-    field.addColorStop(0.56, '#2a201e');
-    field.addColorStop(1, '#100f15');
-    pen.fillStyle = field;
-    pen.fillRect(0, 0, 1200, 500);
-    pen.textAlign = 'center';
-    pen.fillStyle = '#f4d59a';
-    pen.font = '700 26px sans-serif';
-    pen.fillText('CINEVIEW', 600, 133);
-    pen.fillStyle = '#fff1d1';
-    pen.font = '700 90px Georgia';
-    pen.fillText(film.title, 600, 275, 1050);
-    if (film.subtitle) {
-      pen.font = '34px sans-serif';
-      pen.fillText(film.subtitle, 600, 342);
-    }
-  });
-  const screenMaterial = new T.MeshBasicMaterial({ map: screenImage, toneMapped: false });
+  // Leave the projection surface dark until a trailer frame is ready.
+  const screenMaterial = new T.MeshBasicMaterial({ color: 0x07080b, toneMapped: false });
   const screen = new T.Mesh(new T.PlaneGeometry(room.screenWidth, room.screenHeight), screenMaterial);
   screen.position.set(0, room.screenY, room.screenZ + 0.012);
   scene.add(screen);
-  const poster = filmArtwork(film, true);
-  if (poster) {
-    loader.load(
-      poster,
-      (texture) => {
-        if (closed) return texture.dispose();
-        texture.colorSpace = T.SRGBColorSpace;
-        const aspect = texture.image.width / texture.image.height;
-        const screenAspect = room.screenWidth / room.screenHeight;
-        texture.repeat.x = Math.min(1, screenAspect / aspect);
-        texture.offset.x = (1 - texture.repeat.x) / 2;
-        texture.repeat.y = Math.min(1, aspect / screenAspect);
-        texture.offset.y = (1 - texture.repeat.y) / 2;
-        screenMaterial.map.dispose();
-        screenMaterial.map = texture;
-        invalidate();
-      },
-      undefined,
-      () => {},
-    );
-  }
 
   // Low only needs the area light when the house lights are off. Keep
   // the large BRDF tables out of the initial renderer download.

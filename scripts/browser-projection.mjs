@@ -66,10 +66,15 @@ try {
   await button.waitFor({ timeout: 60000 });
   assert.equal(await button.getAttribute('aria-pressed'), 'false');
   assert.ok(await soundButton.isDisabled());
+  assert.equal(await projection.count(), 0);
   await button.click();
   await page.waitForFunction(() => document.querySelector('#trailer-toggle')?.dataset.state === 'playing');
   assert.equal(await soundButton.getAttribute('aria-pressed'), 'false');
-  assert.match(await projection.getAttribute('src'), /[?&]mute=1(?:&|$)/);
+  const playerOptions = new URL(await projection.getAttribute('src')).searchParams;
+  for (const [option, value] of Object.entries({ mute: '1', controls: '0', disablekb: '1', fs: '0' })) {
+    assert.equal(playerOptions.get(option), value);
+  }
+  assert.equal(await projection.evaluate((frame) => getComputedStyle(frame).pointerEvents), 'none');
   const player = page.frameLocator('.projection-surface iframe');
   await soundButton.click();
   await player.locator('body[data-audio-command="unMute"]').waitFor();
