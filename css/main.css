@@ -2618,20 +2618,17 @@ body:has(dialog[open]) {
   width: 54px;
   height: 54px;
   padding: 0;
-  border: 1px solid #478d51;
-  border-radius: 50%;
-  background: #101a15;
-  box-shadow: 0 4px 16px #0009;
+  border: 0;
+  background: transparent;
 }
 #play-effect img {
   display: block;
-  width: 42px;
-  height: 42px;
-  filter: drop-shadow(0 0 7px #5ad94b63);
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 2px 5px #000b);
 }
-#play-effect:hover,
-#play-effect:focus-visible {
-  background: #24472c;
+#play-effect:is(:hover, :focus-visible) img {
+  filter: drop-shadow(0 2px 5px #000b) brightness(1.15);
 }
 #play-effect[aria-busy='true'] {
   opacity: 0.65;
