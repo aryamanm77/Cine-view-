@@ -2623,8 +2623,8 @@ body:has(dialog[open]) {
 }
 #play-effect img {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: 54px;
+  height: 54px;
   filter: drop-shadow(0 2px 5px #000b);
 }
 #play-effect:is(:hover, :focus-visible) img {
