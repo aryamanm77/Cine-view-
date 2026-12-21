@@ -1,4 +1,4 @@
-import doomBadge from '../assets/mark.svg?url';
+import doomBadge from '../assets/effects/doom-launcher.svg?url';
 import { series, titleMatcher } from './marvel.js';
 import { adoptReleases, listings, refreshReleases } from './releases.js';
 import { cityName, listingsFor } from './city.js';
