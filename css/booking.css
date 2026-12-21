@@ -1342,7 +1342,7 @@ body.theatre-expanded {
     gap: 4px;
   }
   #inspect:has(#accept-seat[hidden]) {
-    grid-template-columns: 44px minmax(0, 1fr) 44px 86px 44px;
+    grid-template-columns: 44px minmax(0, 1fr) 44px 112px 44px;
   }
   #inspect:has(#accept-seat[hidden]) #try-seat {
     grid-column: auto;

@@ -157,7 +157,7 @@ try {
     const size = await canvas.boundingBox();
     const position = { x: Math.round(x * size.width), y: Math.round(0.49 * size.height) };
     await canvas.click({ position });
-    if (await get('#try-seat').isVisible()) {
+    if (await get('#try-seat').isVisible() && await get('#accept-seat').isEnabled()) {
       const id = await get('#inspection strong').innerText();
       await get('#try-seat').click();
       assert.equal(await get('#preview-seat strong').textContent(), 'Seat ' + id);
@@ -166,15 +166,24 @@ try {
       assert.equal(await get('[data-mode=overhead]').getAttribute('aria-pressed'), 'true');
       await canvas.click({ position });
       assert.equal(await get('#inspection strong').innerText(), id);
-      if (await get('#accept-seat').isVisible()) {
-        await get('#accept-seat').click();
-        await canvas.click({ position });
-        assert.equal(await get('#inspection strong').innerText(), id);
-      }
+      assert.equal(await get('#accept-seat').innerText(), 'Add ' + id);
+      await get('#accept-seat').click();
+      assert.equal(await get('#inspection strong').innerText(), id);
+      assert.equal(await get('#seat-count').innerText(), '3');
       assert.ok(await get('#accept-seat').isHidden());
       assert.equal(await get('#try-seat').getAttribute('aria-label'), 'Preview seat ' + id);
-      await get('#try-seat').click();
+      assert.equal(await get('#try-seat').innerText(), 'Preview ' + id);
+      assert.equal(await get('#try-seat').evaluate((button) => button === document.activeElement), true);
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        const button = await get('#try-seat').boundingBox();
+        assert.ok(button && button.height >= 44 && button.x >= 0 && button.x + button.width <= width);
+        assert.ok(button.y + button.height <= 844, 'preview remains on screen after adding');
+        await shot('after-add-' + width);
+      }
+      await get('#try-seat').tap();
       assert.equal(await get('#preview-seat strong').innerText(), 'Seat ' + id);
+      assert.equal(await get('#seat-count').innerText(), '3');
       tried = true;
       break;
     }

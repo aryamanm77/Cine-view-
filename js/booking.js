@@ -93,7 +93,7 @@ function mount() {
           <button id="prev-seat" aria-label="Previous seat">${icon('chevron-left')}</button>
           <div id="inspection" aria-live="polite"></div>
           <button id="next-seat" aria-label="Next seat">${icon('chevron-right')}</button>
-          <button id="try-seat" type="button">${icon('eye')} Preview</button>
+          <button id="try-seat" type="button">${icon('eye')} <span>Preview</span></button>
           <button id="accept-seat"></button>
           <button id="dismiss-seat" aria-label="Cancel seat inspection">${icon('x')}</button>
         </div>
@@ -390,8 +390,10 @@ function mount() {
     $('prev-seat').disabled = !seat.col;
     $('next-seat').disabled = seat.col === seatRows[seat.row].length - 1;
     const selected = state === 'selected';
-    $('try-seat').hidden = status.get(seat.id) !== 'available';
-    $('try-seat').setAttribute('aria-label', `Preview seat ${seat.id}${selected ? '' : ' before adding'}`);
+    const previewButton = $('try-seat');
+    previewButton.hidden = status.get(seat.id) !== 'available';
+    previewButton.querySelector('span').textContent = selected ? `Preview ${seat.id}` : 'Preview';
+    previewButton.setAttribute('aria-label', `Preview seat ${seat.id}${selected ? '' : ' before adding'}`);
     const action = $('accept-seat');
     action.hidden = selected;
     action.textContent = state === 'available' ? `Add ${seat.id}` : state;
@@ -404,7 +406,9 @@ function mount() {
   };
   $('dismiss-seat').onclick = () => inspect(null);
   $('accept-seat').onclick = () => {
-    if (candidate) select(candidate);
+    if (!candidate) return;
+    select(candidate, { keepInspection: true });
+    if (!$('try-seat').hidden) $('try-seat').focus({ preventScroll: true });
   };
   // The camera may inspect a seat without changing the persisted draft.
   // Walk within its row, skipping unavailable seats in either direction.
@@ -579,14 +583,14 @@ function mount() {
 
     engine.canvas.focus({ preventScroll: true });
   }
-  function select(seat) {
+  function select(seat, { keepInspection = false } = {}) {
     const state = status.get(seat.id);
     if (state !== 'available') {
       announce(`Seat ${seat.id} is ${state}. Choose an available seat.`);
       return;
     }
     if (chosen.has(seat.id)) return;
-    candidate = null;
+    if (!keepInspection) candidate = null;
     chosen.add(seat.id);
     last = seat.id;
     if (persist()) announce(`Seat ${seat.id} selected. ${seat.tier}, ${money(seat.price)}.`);
